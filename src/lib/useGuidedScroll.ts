@@ -17,7 +17,7 @@ export default function useGuidedScroll(blocked:boolean){
   const onVisibility=()=>{previous=0;if(!document.hidden)interact();};document.addEventListener('visibilitychange',onVisibility);
   function tick(time:number){
    const focusedField=Boolean(document.activeElement?.matches('input,textarea,select,[contenteditable="true"]'));
-   const running=canAutoScroll({enabled:enabledRef.current,blocked:blockedRef.current||Boolean(document.querySelector('.photo-lightbox')),pointerDown:held.current,focusedField,hidden:document.hidden,idleMs:time-lastAction.current});
+   const running=canAutoScroll({enabled:enabledRef.current,blocked:blockedRef.current||Boolean(document.querySelector('.photo-lightbox,.ticket-confirmation-backdrop')),pointerDown:held.current,focusedField,hidden:document.hidden,idleMs:time-lastAction.current});
    const nextPaused=enabledRef.current&&!blockedRef.current&&!running;
    if(nextPaused!==previousPaused){previousPaused=nextPaused;setPaused(nextPaused);}
    if(previous&&running){const delta=Math.min(time-previous,50);const speed=window.innerWidth<650?20:26;const max=document.documentElement.scrollHeight-window.innerHeight;

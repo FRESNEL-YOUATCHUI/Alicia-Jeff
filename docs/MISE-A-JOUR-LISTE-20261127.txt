@@ -1,0 +1,175 @@
+ALICIA & JEFF — MISE À JOUR DE LA LISTE ET RÈGLES DE SCAN
+Campagne du 27–28 novembre 2026. Version locale : roster-rules-20261127.
+Projet : C:\Users\Hp EliteBook\Downloads\alicia-jeff-site-local-v3
+
+RÉSULTAT
+La feuille privée existante a été mise à jour à votre demande, puis relue et exportée pour comparaison complète avec Alicia_Jeff_liste_officielle_actualisee.xlsx. Aucun nouveau site, écran, compte, rôle ou partage créé. Aucun RSVP, billet ou enregistrement Supabase modifié, aucune migration, suppression, commit, push ou mise en production effectué.
+La reconnaissance locale est corrigée et testée. Le parcours connecté ne doit pas encore être déclaré prêt : les quatre fonctions 006 sont actuellement indisponibles dans l’API Supabase. Précontrôle SQL indispensable avant de décider si une application ou une remise en exposition est nécessaire.
+
+1. COMPARAISON ET SYNCHRONISATION EFFECTUÉES
+Feuille conservée : https://docs.google.com/spreadsheets/d/1mikI1pPvSK0CvslUlUKlwROowJBP5Q9FCzGiZ9ucUB0/edit
+Onglet Invités, A1:G137, même sheetId 395746919, même URL et mêmes accès privés owner/reader, sans partage public.
+136 invités et 136 IDs uniques. Les 128 anciens IDs sont tous présents, sans renumérotation ; AJ-129 à AJ-136 ajoutés.
+Les 46 noms annoncés dans votre message correspondent exactement à l’Excel : 38 lignes listées dans les ajustements, dont 35 noms réellement changés et trois inchangés, puis huit nouveaux invités.
+Six nouveaux numéros correspondent exactement aux cellules du fichier ; le numéro de AJ-055 a été conservé. Total sept numéros valides sénégalais, aucun inventé.
+Écriture ciblée : 35 noms et six cellules de téléphone existantes, dont la représentation texte internationale de AJ-055, plus les huit nouvelles lignes. Aucune autre valeur existante changée. confirmed_name, aliases, verification_mode et authorized existants conservés tels que fournis.
+Les valeurs après écriture et l’export XLSX après écriture correspondent intégralement à l’Excel, après seule équivalence VRAI/TRUE des autorisations. Les sept numéros sont des valeurs texte littérales, pas des formules.
+Limite de formatage : le connecteur continue de déclarer NUMBER pour le format visuel de la colonne E malgré les demandes TEXT/@. Les valeurs texte exactes, le préfixe et l’absence d’arrondi ont été vérifiés dans les cellules ET dans l’export ; il n’y a pas de différence de données. Pour les prochaines saisies manuelles, sélectionner E:E > Format > Nombre > Texte brut dans Google Sheets. Aucun autre format ou réglage du classeur n’a été changé volontairement.
+Sauvegarde privée avant écriture : .qa-artifacts/private/roster-20261127/sheet-before.xlsx.
+Rollback ciblé préparé : .qa-artifacts/private/roster-20261127/rollback-sheet.json. Ne pas le rejouer automatiquement : relire d’abord les cellules et toute évolution depuis cette capture. Les deux fichiers restent hors Git. Aucun rollback exécuté.
+Les noms modifiés et ajoutés ont été contrôlés visuellement sur rendu privé de l’export ; aucun téléphone dans les images de contrôle. Les métadonnées de la feuille native ont été relues, mais le rendu n’est pas une capture de l’interface Google.
+
+2. RÈGLES DÉFINITIVES IMPLÉMENTÉES
+Prénom et Nom restent obligatoires au RSVP, téléphone facultatif. Le RSVP ne lit jamais la liste officielle. PNG automatique, PDF, récupération, multi-invités par appareil et références idempotentes restent en place.
+Au scan, la cellule telephone de la ligne officielle détermine le mode effectif :
+- Pas de numéro officiel : reconnaissance par nom, même si la colonne verification_mode porte encore un ancien mode name_phone ou phone.
+- Numéro officiel présent : téléphone exact prioritaire et obligatoire, même si le mode historique était name. Un nom différent peut passer avec le téléphone exact, sous réserve d’une place unique autorisée et sans contradiction manifeste avec une autre identité officielle.
+- Un seul des noms officiels accompagné du téléphone exact suffit également dans ce cadre. Un nom correct avec téléphone manquant/incorrect ne contourne pas une ligne qui possède un numéro officiel.
+- Téléphone partagé par plusieurs places : complément de nom suffisamment fiable exigé ; aucune sélection arbitraire de la première ligne ou d’une place encore libre.
+Les trois modes historiques restent lisibles ; aucune nouvelle colonne. Ajouter un numéro à une ligne actuelle ne nécessite pas de changer son ancien mode. Le moteur applique cette présence automatiquement.
+Pour les noms : mots entiers, accents/casse/ordre/espaces/apostrophes/tirets normalisés. Aucun rapprochement approximatif d’orthographe.
+Deux noms officiels : les deux doivent être présents, même si des prénoms supplémentaires sont saisis. Trois noms : deux corrects minimum. Quatre : trois. Un nom unique réel : un mot exact, avec refus si plusieurs places restent possibles.
+Une identité complète de deux mots prime sur un simple nom d’un mot partagé ailleurs. Deux identités complètes identiques restent ambiguës. Initiales et désignations de conjoint ne remplacent pas une identité fiable.
+Les alias explicitement autorisés restent cloisonnés à leur invité. Un surnom entre parenthèses ne devient pas automatiquement un alias d’admission.
+Un numéro exact est un rapprochement exact, pas une preuve de possession vérifiée : aucun OTP, SMS ou WhatsApp ajouté.
+
+3. HUIT LIGNES NÉCESSITANT ENCORE UN COMPLÉMENT DE DONNÉES
+AJ-015 et AJ-017 : même identité complète, confirmée par vous comme deux personnes distinctes. Les deux places sont conservées ; compléter leurs identités pour les différencier ou saisir leurs téléphones distincts. Le même nom, même avec un prénom supplémentaire non enregistré, ne peut pas choisir une place avec certitude.
+AJ-042 : libellé avec initiales, insuffisant pour la règle de noms complets ; compléter confirmed_name avec le véritable nom, fournir un téléphone ou une variante explicite revue par vous.
+AJ-076, AJ-077, AJ-078 : désignations de conjoint, sans nom confirmé ni téléphone ; compléter le véritable nom ou un téléphone fiable.
+AJ-089 et AJ-110 : même identité après retrait de la civilité ; distinguer les deux personnes par confirmed_name ou par des téléphones distincts.
+Aucune de ces lignes supprimée, fusionnée ou désactivée. Aucun prénom, alias ou numéro inventé. Au scan elles restent IDENTITÉ À CONFIRMER ; leur RSVP public et leur billet restent accessibles.
+Dans le fichier actuel, 128 lignes sur 136 sont reconnues par leur identité complète et le numéro lorsqu’il est renseigné. Les huit restantes sont explicitement refusées comme indéterminées. Ne pas présenter ce total comme 136 autorisations automatiques.
+Dès correction de ces cellules dans la feuille, le même QR peut être rescanné : pas de redéploiement, migration, nouveau billet ou redémarrage nécessaire pour une modification de données après activation du code.
+
+4. PREUVE DU PARCOURS ET DES PROTECTIONS
+Le POST /api/tickets/verify authentifie le personnel, valide l’origine et la preuve, charge le billet Supabase puis appelle OfficialList.match. Ce composant obtient l’assertion Vercel de requête, échange STS, emprunte le compte IAM et lit la feuille privée. La décision reconnue appelle wedding_api_ticket_enter_official avec guest_id, version d’identité, UUID de requête et échéance du relevé.
+GET, HEAD et aperçus ne consomment rien. Google indisponible ou liste périmée : erreur, aucune nouvelle entrée. Un billet ne figurant pas sur une liste fiable ne devient pas valable par défaut.
+Admission transactionnelle et index guest_id unique conservés. Deux billets ou deux scans simultanés ne peuvent pas consommer deux fois une place. Corriger un nom/téléphone ou trier la feuille ne rouvre pas une place déjà utilisée.
+La liste est relue à chaque vérification non consommée, sans cache négatif durable. Échéance cinq secondes à partir de la réception, revérifiée en SQL ; délai de propagation Google externe non garanti.
+Le scan automatique, l’authentification et tous les contrôles serveur ont été réutilisés. Aucun nouveau bouton, écran de contrôle ou outil technique dans /photographe.
+
+5. CONTRÔLE SUPABASE RÉEL EN LECTURE SEULE
+Projet vérifié : mcnpagbcehupdbhshcea. Aucun outil MCP Supabase n’est exposé dans cette session ; la vérification a utilisé la connexion serveur existante, sans afficher la clé.
+Métadonnées PostgREST : HTTP 200. wedding_api_ticket_lookup (004), wedding_api_upload_complete_draft et wedding_api_upload_draft_ready (005) disponibles.
+Les quatre fonctions 006 ne sont pas exposées : wedding_api_confirm_identity, wedding_api_ticket_lookup_identity, wedding_api_ticket_phone_set, wedding_api_ticket_enter_official.
+Une recherche avec une référence volontairement impossible dans la seule fonction de lookup renvoie HTTP 404 / PGRST202. Aucune confirmation, écriture ou consommation appelée.
+Cela prouve leur indisponibilité dans l’API actuelle, pas leur absence certaine dans pg_proc : les droits EXECUTE et le cache peuvent aussi l’expliquer. Ne pas rejouer une migration sur cette seule observation.
+Le schéma, l’historique et les ACL doivent être revérifiés dans SQL Editor avec supabase/activation/006-preflight-readonly.sql avant toute écriture.
+Le runtime réel confirme les six tables métier compatibles, le bucket privé et la lecture des souvenirs. Il ne remplace pas le contrôle des objets supplémentaires 006.
+
+6. MIGRATION ET ORDRE DE LA PREMIÈRE RECETTE CONNECTÉE
+Aucune modification SQL nécessaire pour les nouvelles règles de nom/téléphone. Aucune migration 007.
+Fichier 006 inchangé : supabase/migrations/006_hybrid_identity.sql
+SHA-256 : 7f6eb654b8f879422445adeb13bd66bd6baae2bf3824d3dab80608c1ec1ef313
+Ne rejouer ni 004 ni 005.
+Avant test connecté :
+1) Dans SQL Editor du projet vérifié, exécuter 006-preflight-readonly.sql. Examiner présence de la table/fonctions, droits et admissions existantes.
+2) Si 006 est réellement absente : exporter la sauvegarde via 006-backup-before-readonly.sql, puis obtenir l’accord explicite pour le seul fichier 006. Rien n’est appliqué dans cette campagne.
+3) Si elle existe déjà : ne pas la rejouer ; contrôler les permissions attendues et l’exposition/cache API. Une correction distante éventuelle demande aussi un accord préalable.
+4) Après activation autorisée : exécuter 006-postflight-readonly.sql. Si des admissions anciennes sont sans official_guest_id, préparer leur rapprochement exact avec le script offline existant ; ne pas réinitialiser ces admissions. Le garde-fou refuse de nouvelles admissions hybrides tant que ce rattachement reste incomplet.
+5) Faire la recette sur une place dédiée de test explicitement autorisée, pas sur un des vrais billets. Les tests locaux ci-dessous consomment seulement des copies isolées.
+6) Ensuite seulement, sauvegarde après recette et nettoyage ciblé par UUID approuvés avec scripts/prepare-guest-maintenance.mjs. Aucun nettoyage lancé ni RSVP réel sélectionné arbitrairement.
+7) Commit/push/déploiement par vous après validation ; vérifier Ready et /api/health.release = roster-rules-20261127. Tester physiquement les caméras iPhone/Android et le téléchargement des fichiers, puis la lecture réelle Sheets via OIDC en Production.
+Ne pas annoncer le parcours connecté prêt tant que le point 006 n’est pas résolu. Aucun affaiblissement des protections pour le contourner.
+
+7. TESTS EXÉCUTÉS
+npm run verify:code : réussi, code 0. 7 tests backend historique + 267 tests API/SQL/unitaires = 274 tests, aucun échec ; 7 assertions de défilement, TypeScript, lint, build, scan de secrets et 16 contrôles runtime réussis. 15 artefacts frontend contrôlés sans secret serveur.
+node scripts/test-updated-roster.mjs : 395 assertions réussies sur copie privée des 136 lignes, avec les sept vrais numéros. 128 identités reconnues et huit refus prudents attendus. Les 27 paires de deux noms sur trois réellement disponibles passent ; un nom sur trois ne remplace pas deux noms. Les parenthèses ne sont pas comptées comme un nom supplémentaire autorisé.
+Ce test utilise le vrai handler HTTP et la vraie SQL 006 sur PGlite local, avec une copie de la feuille et des transports Auth/Google simulés. RSVP hors liste, téléphone seul, téléphone + un mot, mauvais numéro, nom sans numéro requis, récupération, place utilisée, homonymes et deux scans simultanés couverts. Aucun numéro dans les résultats.
+node scripts/test-browser.mjs --hybrid : 35 contrôles et 24 vérifications de largeur réussis dans Edge installé, de 320 à 1440 pixels. PNG réellement téléchargé et QR décodé ; PDF, modalité de confirmation, récupération, téléphone SN/CM, scan automatique, refus et absence d’erreur JavaScript bloquante couverts. Aucune modification de l’interface à cette campagne.
+npm run test:concurrency : PostgreSQL 16, deux processus/connexions indépendants ; même billet et plusieurs billets pour une place : un valid et un used. Reprise du même UUID réseau : même réponse pour une seule admission enregistrée. Aucune connexion Supabase d’écriture.
+Lecture/écriture Sheets réelle : copie avant, comparaison préalable SHA-256 avec le fichier, relecture avant écriture pour détecter une modification concurrente, mise à jour ciblée, relecture complète, export et comparaison exacte après. Accès privé conservé.
+Les tests physiques iOS/Android et l’authentification OIDC réelle de la version à déployer ne sont pas validés par un transport simulé ; ils restent dans la recette finale après activation.
+
+8. FICHIERS AJUSTÉS À CETTE CAMPAGNE
+serverless/roster.mjs : mode effectif selon présence du téléphone, noms complétés sans numéro, civilités, désignations de conjoint, préférence d’identité complète sur nom isolé, homonymes conservés ambigus.
+serverless/release.mjs et tests/built-runtime.test.mjs : repère de version roster-rules-20261127.
+tests/hybrid-roster.test.mjs et tests/hybrid-phone-api.test.mjs : nouvelles règles explicites et protection contre la réouverture d’une place après ajout du numéro.
+scripts/extract-private-roster.py : nombre attendu paramétrable, 128 par défaut pour les anciens tests ; --expected-count 136 pour cette liste, aucun dump de données.
+scripts/test-updated-roster.mjs : test privé opt-in sans données personnelles codées en dur ; lit les copies privées existantes.
+docs/MISE-A-JOUR-LISTE-20261127.txt : ce bilan. Le bilan du 24 novembre conserve son historique et renvoie à celui-ci pour les règles actuelles.
+Le reste du lot local de novembre doit être livré ensemble : fichiers serverless/identité, migration 006, préparation/rollback, composants et tests précédents sont encore non commités. git diff --stat ne montre pas à lui seul les fichiers non suivis.
+Les fichiers de secrets réels, classeurs et captures ne sont pas inclus dans Git. La galerie reste fixée au 18 décembre 2026 à 15 h UTC. Photographe, souvenirs, albums et photos inchangés.
+
+9. COMMANDES MINIMALES
+PowerShell :
+  Set-Location -LiteralPath "C:\Users\Hp EliteBook\Downloads\alicia-jeff-site-local-v3"
+Test isolé de la liste actuelle, sans production :
+  node scripts/test-updated-roster.mjs
+Recette navigateur isolée :
+  node scripts/test-browser.mjs --hybrid
+Vérification et build :
+  npm run verify:code
+  npm run build
+Le test privé exige les copies .qa-artifacts/private/roster-20261127/ présentes sur cet ordinateur ; aucune liste réelle ne part dans le dépôt ou la CI.
+Pour ouvrir l’application vous-même : npm run dev. Attention : .env.local pointe vers Supabase réel ; localhost ne rend pas la base isolée. Attendre la validation 006 pour tester le téléphone/l’admission hybride et ne pas utiliser de vrai billet pour une consommation de recette.
+
+10. RETOUR ARRIÈRE ET CONFIDENTIALITÉ
+Feuille : conserver le XLSX avant et rollback-sheet.json privés. Toute restauration doit comparer l’état actuel à la capture et cibler uniquement le lot ; ne pas supprimer des ajouts ultérieurs. Pas de rollback automatique.
+006 : supabase/rollback/006_disable_hybrid.sql reste non destructif et refuse s’il existe déjà un official_guest_id. Après admission hybride, garder le verrou et diagnostiquer avant tout retour applicatif.
+Téléphones : HMAC serveur stable conservé, aucun numéro dans QR, PNG/PDF, localStorage, logs de test ou rapport. Aucune clé JSON, aucun OTP et aucun changement de secret. Les diagnostics du photographe ne sont pas réintroduits.
+Les sauvegardes contiennent les valeurs privées : .qa-artifacts/ reste ignoré. Ne jamais les forcer dans Git.
+
+LOT LOCAL COMPLET À RELIRE (49 fichiers)
+.env.example
+.gitignore
+package-lock.json
+package.json
+scripts/check-frontend-secrets.mjs
+scripts/test-browser.mjs
+scripts/test-ticket-concurrency.mjs
+serverless/handler.mjs
+serverless/official-list.mjs
+serverless/release.mjs
+serverless/repository.mjs
+serverless/ticket-page.mjs
+serverless/validation.mjs
+src/EntryPage.tsx
+src/components/RsvpSection.tsx
+src/index.css
+src/lib/rsvpSessions.ts
+src/lib/useGuidedScroll.ts
+tests/built-runtime.test.mjs
+tests/database.mjs
+tests/full-browser-fixture.mjs
+tests/rsvp-form.test.mjs
+tests/scan-google.test.mjs
+tests/ticket-entry.test.mjs
+docs/HYBRID-LIVRAISON-20261124.txt
+docs/MISE-A-JOUR-LISTE-20261127.txt
+scripts/extract-private-roster.py
+scripts/lib/guest-maintenance.mjs
+scripts/measure-hybrid.mjs
+scripts/prepare-guest-maintenance.mjs
+scripts/test-private-phone.mjs
+scripts/test-updated-roster.mjs
+serverless/phone.mjs
+serverless/roster.mjs
+shared/phone.d.mts
+shared/phone.mjs
+src/components/PhoneField.tsx
+src/components/TicketConfirmation.tsx
+supabase/activation/006-backup-after-readonly.sql
+supabase/activation/006-backup-before-readonly.sql
+supabase/activation/006-postflight-readonly.sql
+supabase/activation/006-preflight-readonly.sql
+supabase/migrations/006_hybrid_identity.sql
+supabase/rollback/006_disable_hybrid.sql
+tests/guest-maintenance.test.mjs
+tests/hybrid-api.test.mjs
+tests/hybrid-http.mjs
+tests/hybrid-phone-api.test.mjs
+tests/hybrid-roster.test.mjs
+
+Git, seulement après votre validation :
+  git add -- ".env.example" ".gitignore" "package-lock.json" "package.json" "scripts/check-frontend-secrets.mjs" "scripts/test-browser.mjs" "scripts/test-ticket-concurrency.mjs" "serverless/handler.mjs" "serverless/official-list.mjs" "serverless/release.mjs" "serverless/repository.mjs" "serverless/ticket-page.mjs" "serverless/validation.mjs" "src/EntryPage.tsx" "src/components/RsvpSection.tsx" "src/index.css" "src/lib/rsvpSessions.ts" "src/lib/useGuidedScroll.ts" "tests/built-runtime.test.mjs" "tests/database.mjs" "tests/full-browser-fixture.mjs" "tests/rsvp-form.test.mjs" "tests/scan-google.test.mjs" "tests/ticket-entry.test.mjs" "docs/HYBRID-LIVRAISON-20261124.txt" "docs/MISE-A-JOUR-LISTE-20261127.txt" "scripts/extract-private-roster.py" "scripts/lib/guest-maintenance.mjs" "scripts/measure-hybrid.mjs" "scripts/prepare-guest-maintenance.mjs" "scripts/test-private-phone.mjs" "scripts/test-updated-roster.mjs" "serverless/phone.mjs" "serverless/roster.mjs" "shared/phone.d.mts" "shared/phone.mjs" "src/components/PhoneField.tsx" "src/components/TicketConfirmation.tsx" "supabase/activation/006-backup-after-readonly.sql" "supabase/activation/006-backup-before-readonly.sql" "supabase/activation/006-postflight-readonly.sql" "supabase/activation/006-preflight-readonly.sql" "supabase/migrations/006_hybrid_identity.sql" "supabase/rollback/006_disable_hybrid.sql" "tests/guest-maintenance.test.mjs" "tests/hybrid-api.test.mjs" "tests/hybrid-http.mjs" "tests/hybrid-phone-api.test.mjs" "tests/hybrid-roster.test.mjs"
+  git diff --cached --check
+  git diff --cached --stat
+  git diff --cached --name-only
+  git commit -m "Finalize official roster and phone-priority admissions"
+  git push origin main
+Le push peut déclencher Vercel ; ne pas le lancer avant les préconditions SQL et votre autorisation de livraison. Aucune de ces commandes Git n’a été exécutée.
+
+CONTRÔLE FINAL DE CONFIDENTIALITÉ
+243 fichiers source contrôlés : aucun des sept téléphones ni aucun secret serveur local trouvé dans les fichiers livrables. .env.local, XLSX privé et rollback de feuille ignorés par Git. Lint et git diff --check finaux réussis ; aucune modification de 006.

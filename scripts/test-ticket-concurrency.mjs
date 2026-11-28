@@ -57,7 +57,13 @@ try{
  await query('update wedding_ticket_entries set checked_in_at=null,admitted_name_hash=null;');
  const a=await makeTicket(),b=await makeTicket(),different=await race(a,b);
  assert.equal((await query('select count(*) from wedding_ticket_entries where checked_in_at is not null;')).trim(),'1');
- console.log(JSON.stringify({postgres:'16',sameTicket:same,differentTicketsSamePerson:different,hostedConnection:false}));
+ await query('update wedding_ticket_entries set checked_in_at=null,admitted_name_hash=null;');
+ await query(await fs.readFile(path.join(root,'supabase/migrations/006_hybrid_identity.sql'),'utf8'));
+ async function raceOfficial(a,b,id,sameRequest=false){const request=randomUUID();const enter=(x,req)=>'select wedding_api_ticket_enter_official('+literal(x.token)+','+literal(x.guest.updated_at)+'::timestamptz,0,'+literal(id)+','+literal(req)+"::uuid,clock_timestamp()+interval '5 seconds');";
+ const first=query('set role service_role; begin; select pg_backend_pid(); '+enter(a,request)+' select pg_sleep(1); commit;');await new Promise(resolve=>setTimeout(resolve,150));const second=query('set role service_role; begin; select pg_backend_pid(); '+enter(b,sameRequest?request:randomUUID())+' commit;');const outputs=await Promise.all([first,second]);assert.notEqual(Number(outputs[0].split('\n')[0]),Number(outputs[1].split('\n')[0]));const statuses=outputs.map(out=>JSON.parse(out.split('\n').find(line=>line.startsWith('{'))).status).sort();assert.deepEqual(statuses,sameRequest?['valid','valid']:['used','valid']);return statuses;}
+ const hybridSame=await makeTicket(),officialSame=await raceOfficial(hybridSame,hybridSame,'AJ-001');const officialDifferent=await raceOfficial(await makeTicket(),await makeTicket(),'AJ-002');const retry=await makeTicket(),replay=await raceOfficial(retry,retry,'AJ-003',true);
+ assert.equal((await query("select count(*) from wedding_ticket_entries where official_guest_id in ('AJ-001','AJ-002','AJ-003');")).trim(),'3');
+ console.log(JSON.stringify({postgres:'16',sameTicket:same,differentTicketsSamePerson:different,hybridSameTicket:officialSame,hybridDifferentTicketsSamePlace:officialDifferent,sameRequestNetworkReplay:replay,hostedConnection:false}));
 }finally{
  try{if(started)await run('pg_ctl',['-D',data,'-m','fast','-w','stop']);}finally{await fs.unlink(passwordFile).catch(()=>{});}
 }

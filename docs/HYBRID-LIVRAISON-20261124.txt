@@ -1,0 +1,235 @@
+MISE À JOUR : les règles et comptes du présent bilan du 24 novembre sont historiques. Consulter docs/MISE-A-JOUR-LISTE-20261127.txt pour la liste à 136 invités, les règles sans téléphone officiel et les contrôles du 27–28 novembre.
+
+ALICIA & JEFF — LIVRAISON LOCALE FINALE — 24 NOVEMBRE 2026
+Version préparée : phone-priority-20261124. Branche main, départ edbd7cc.
+Projet : C:\Users\Hp EliteBook\Downloads\alicia-jeff-site-local-v3
+
+1. PÉRIMÈTRE ET ÉTAT
+Implémentation locale terminée pour les règles validées : NAME conservé ; NAME_PHONE désormais prioritaire par téléphone exact ; PHONE conservé ; Sénégal/Cameroun et autres pays ; actualisation de Sheets sans nouveau QR ; une admission atomique par guest_id.
+Prénom et Nom restent tous deux obligatoires au RSVP, conformément à votre dernière réponse. « Astou » seule est un scénario du moteur de reconnaissance, pas une autorisation de soumettre un RSVP incomplet.
+Aucun changement de données hébergées, de rôle, de permissions Google/Supabase, de secret, de migration déjà appliquée, de partage de feuille, de date de galerie ou de déploiement réalisé. Aucun commit/push. Les scripts de nettoyage et de rollback sont préparés, jamais exécutés en production.
+Le code local est prêt pour activation contrôlée ; il ne faut pas le confondre avec la version actuellement déployée. La migration 006 et les contrôles de production restent à autoriser/vérifier séparément.
+
+2. SOURCE OFFICIELLE ET ÉCART AVEC LES 28 CAS ANNONCÉS
+La feuille privée existante a été lue et exportée en lecture seule via votre connecteur Google Drive :
+https://docs.google.com/spreadsheets/d/1mikI1pPvSK0CvslUlUKlwROowJBP5Q9FCzGiZ9ucUB0/edit?gid=395746919
+Onglet exact : Invités. Aucun droit anyone/domain/public dans les métadonnées retournées ; deux partages utilisateurs owner/reader. Aucune modification des permissions.
+128 identifiants uniques préservés. La feuille ACTUELLE contient 65 NAME, 35 NAME_PHONE et 28 PHONE, soit 63 cas particuliers. Un seul téléphone renseigné, sur AJ-055 en NAME_PHONE ; 62 autres cellules particulières vides. Cela diffère des 28 cas particuliers du classeur initial ; aucun mode n’a été remplacé pour forcer ce chiffre.
+Le classeur local outputs/hybrid-20261124/Invites_Alicia_Jeff.xlsx a été édité depuis la première livraison et contient maintenant 63 modes particuliers, mais aucun téléphone. Il n’a pas été écrasé. NE PAS le réimporter tel quel sur la feuille actuelle : cela effacerait le téléphone déjà ajouté.
+La copie XLSX privée et son extraction sont dans .qa-artifacts/private/, hors Git. L’extracteur scripts/extract-private-roster.py impose l’onglet exact, les sept colonnes et 128 IDs uniques ; il imprime seulement les quantités et guest_id/mode, jamais les noms ou téléphones.
+La cellule téléphonique existante est numérique, exprimée scientifiquement dans l’export XLSX. Son entier exact est désormais lu sans arrondi ; aucun numéro n’a été inventé ni changé. Le backend demande UNFORMATTED_VALUE à Google afin d’éviter un arrondi d’affichage. Seule la colonne telephone accepte un entier positif sûr ; fractions, valeurs non sûres ou numéros invalides sont refusés.
+
+3. MODIFICATIONS FONCTIONNELLES
+serverless/roster.mjs : téléphone exact prioritaire pour NAME_PHONE et PHONE ; nom complémentaire ; désambiguïsation contrôlée des numéros partagés ; homonymes exacts distingués par leurs numéros uniques ; contradiction manifeste avec une autre identité déclarée refusée. Aucun choix en fonction d’une place encore libre.
+shared/phone.mjs et serverless/phone.mjs : libphonenumber-js/max, E.164 puis HMAC SHA-256 serveur. Préfixe + ou 00 explicite prioritaire sur le pays choisi ; pas de comparaison de suffixe.
+src/components/PhoneField.tsx : sélecteur discret Sénégal / Cameroun / autre pays (+indicatif), intégré aux formulaires existants de RSVP et de correction du téléphone. Aucun nouvel écran. Téléphone facultatif.
+serverless/validation.mjs, repository.mjs, handler.mjs : transmission/validation du pays, empreinte seulement en base, contrôles existants conservés.
+serverless/official-list.mjs : lecture de la liste actuelle lors de chaque contrôle non consommé, sans cache négatif durable. Authentification Vercel OIDC → Google STS → IAM → Sheets inchangée.
+Les adaptations déjà validées de modale, récupération par billet, multi-invités sur appareil partagé et admission par guest_id sont conservées. Aucun diagnostic ajouté au photographe.
+Les tests ont été complétés. Deux assertions anciennes ont été corrigées : le seul select admis est maintenant celui du pays, et la comparaison de sauvegarde historique recherche l’UUID exact plutôt que la première ligne d’un ordre aléatoire.
+
+4. RECONNAISSANCE PAR NOM — INCHANGÉE
+Accents, casse, espaces, ordre, apostrophes et tirets normalisés. Mots entiers distincts ; pas de ressemblance approximative, de suffixe ou de sous-chaîne.
+Un mot : un exact unique. Deux : deux. Trois : deux. Quatre : trois. Cinq et plus : au moins 75 % arrondi au supérieur et minimum trois. Les initiales isolées ne constituent pas une preuve supplémentaire.
+Les variantes Abou/Bakr/Diallo demandées passent. Bakr=Bak doit être explicitement autorisé pour l’invité dans aliases ; aucune variante globale déduite. Les alias complets sont séparés par ; et ne sont pas mélangés pour fabriquer une correspondance.
+NAME : nom suffisant, place unique et authorized=true, sans téléphone exigé.
+NAME_PHONE : empreinte exacte obligatoire. Un nom différent peut passer si le téléphone désigne une seule place autorisée et qu’aucune autre identité officielle distincte n’est clairement désignée. Le nom seul ne contourne jamais ce mode.
+PHONE : même priorité téléphonique, sans exiger la désignation « Mari de… » ou « Madame X ». Si plusieurs places ont le même téléphone, une seule identité complémentaire suffisamment renseignée doit départager le groupe ; sinon IDENTITÉ À CONFIRMER.
+Des homonymes exacts portant chacun un téléphone différent ne sont pas une contradiction ; deux identités distinctes manifestement exprimées restent une ambiguïté.
+Le téléphone est un critère de rapprochement, pas une preuve de possession : aucune vérification SMS/OTP n’est ajoutée. Le personnel garde le contrôle physique d’identité.
+
+5. PAYS, FORMATS ET SAISIE
+RSVP : Sénégal sélectionné par défaut ; Cameroun sélectionnable pour un numéro national camerounais ; autre pays exige +indicatif ou 00indicatif. Un numéro international valide conserve son propre indicatif même si le sélecteur affiche un autre pays.
+Tests fictifs équivalents SN : +221 77 123 45 67 / +221771234567 / 00221771234567 / 77 123 45 67 / 771234567 avec SN.
+Tests fictifs équivalents CM : +237 6 99 12 34 56 / +237699123456 / 00237699123456 / 6 99 12 34 56 / 699123456 avec CM.
+Les empreintes sont identiques pour les représentations valides d’un même numéro. Numéros invalides, pays national incorrect et préfixe international absent en mode autre pays : refus de saisie, sans RSVP créé.
+Les pays internationaux ne sont pas limités à SN/CM : exemple français valide testé. Aucune addition automatique de +221 à un numéro international. Des pays différents ne sont jamais comparés par leurs seuls derniers chiffres.
+Dans Google Sheets : sélectionner E:E, Format > Nombre > Texte brut, puis saisir +221…, +237… ou l’indicatif réel. La feuille n’a pas de colonne pays : les numéros camerounais et autres doivent y être internationaux. Le format national sénégalais historique reste compatible. La lecture numérique sûre est une compatibilité de données existantes, pas une recommandation de saisie.
+
+6. TÉLÉPHONES MANQUANTS OU CORRIGÉS
+Aucun téléphone manquant n’empêche la confirmation publique et la génération du billet. Les 65 invités NAME restent reconnus sans téléphone.
+Les places NAME_PHONE/PHONE sans numéro officiel suffisant ne sont pas admises automatiquement. Le résultat peut être IDENTITÉ À CONFIRMER, ou INVITÉ NON RECONNU lorsqu’aucun élément ne rapproche le nom : dans les deux cas, aucune admission consommée.
+Pour compléter plus tard : trouver la ligne par guest_id, garder ce guest_id et son mode, saisir le téléphone réel en E au format texte international ; ne pas supprimer les autres colonnes. Le personnel rescannera le même QR après l’enregistrement Google.
+Aucune liste positive/négative durable n’est cachée. Une nouvelle tentative non consommée relit Sheets ; la propagation de Google peut prendre un délai externe. Le relevé expire cinq secondes après sa réception et la transaction SQL revérifie cette échéance. Aucune garantie d’un délai fixe de propagation Google n’est inventée.
+Si le téléphone RSVP ne correspond pas encore, l’invité peut récupérer le même billet avec son code/QR, ouvrir « Compléter ou corriger mon téléphone », choisir le pays et enregistrer son numéro. L’empreinte est modifiée avec contrôle de version ; QR, nom et numéro de billet restent identiques. Un billet consommé ne peut pas être réarmé par une modification de téléphone.
+La configuration et les tests ne dépendent donc pas de la collecte des 62 numéros manquants.
+
+7. RSVP, TÉLÉCHARGEMENT ET APPAREILS PARTAGÉS
+Le RSVP ne consulte jamais Google Sheets. Prénom et Nom requis, téléphone facultatif, une personne par billet, aucun nombre d’accompagnants.
+Chaque confirmation volontaire distincte a une référence aléatoire liée à sa demande ; aucune référence navigateur globale commune à tous les invités. Double clic, réponse perdue et reprise de la même tentative restent idempotents. Deux homonymes ne sont pas fusionnés par leur nom.
+Le PNG est généré puis son téléchargement est lancé automatiquement. Une erreur de fichier ne détruit pas le RSVP ; les boutons PNG/PDF manuels restent disponibles. La récupération utilise le code personnel ou le lien du QR, pas une recherche par nom.
+La modale affiche le texte de remerciement demandé et reste visible jusqu’à une action de fermeture. « Télécharger à nouveau mon billet » garde le même QR. Focus clavier retenu, arrière-plan inert, défilement guidé suspendu pendant la modale ; fermeture par bouton ou Échap.
+Un navigateur ne peut pas certifier l’enregistrement effectif du fichier dans un dossier : l’interface confirme honnêtement le lancement du téléchargement. iOS et navigateurs intégrés doivent encore être essayés physiquement.
+Le numéro brut reste dans l’état React pendant la saisie ; pas de téléphone dans localStorage/sessionStorage, QR, PNG, PDF ou réponse API. Le pays peut être conservé pour reprendre une tentative, sans numéro.
+
+8. SCAN AUTOMATIQUE ET DOUBLE ADMISSION
+Les QR existants sont conservés : lien HTTPS vers /api/tickets/open avec jeton opaque non devinable. Aucun nom/téléphone encodé dans le QR.
+Caméra native → ouvrir le lien proposé → personnel authentifié → vérification automatique. Pas de bouton initial supplémentaire. Sans session, connexion du personnel existante ; aucun nouveau compte/rôle/interface de scan.
+GET, HEAD, aperçus et visiteurs non authentifiés ne consomment pas de billet. POST protégé par authentification wedding_staff, origine, preuve HMAC/cookie et quotas existants.
+Résultats : BILLET VALIDE, INVITÉ NON RECONNU, IDENTITÉ À CONFIRMER, BILLET DÉJÀ UTILISÉ, ERREUR DE VÉRIFICATION ; identifiant faux/inconnu : BILLET NON RECONNU.
+Google/STS/IAM/Sheets/serveur indisponible, relevé périmé ou état changé : aucune nouvelle admission. Une admission déjà constatée reste utilisée ; le rejeu du même UUID de requête peut restituer sa réponse déjà enregistrée sans nouvel enregistrement.
+Le guest_id officiel est unique dans l’index SQL d’admission, et non le nom ou le téléphone. Plusieurs QR, noms différents, corrections de nom/téléphone et tris de la feuille ne libèrent jamais la place. Un nouveau scan après succès indique utilisé ; même requête réseau reprise = une seule écriture.
+Les deux limites de débit indépendantes sont contrôlées en parallèle ; aucun quota retiré. Le quota global de lecture Sheets reste conservé. La latence réelle caméra/4G/Vercel n’est pas déduite des tests de moteur local.
+
+9. TEST PRIVÉ DU NUMÉRO SÉNÉGALAIS DÉJÀ DISPONIBLE
+Source : AJ-055, colonne telephone de la copie privée actuelle. Association cellule/guest_id et validité de format sénégalais vérifiées. Cela ne prouve pas la possession du numéro par la personne ; aucune notification n’a été envoyée.
+Commande : node scripts/test-private-phone.mjs
+Ce script est volontairement séparé de npm test : il nécessite la copie privée hors Git, ne contient aucun numéro réel et ne doit pas être exécuté par une CI sans cette donnée. Son rapport ne contient que guest_id, pays, quantités et libellés techniques.
+28 assertions regroupées en trois scénarios : prénom officiel seul dans le moteur ; nom complété ; nom entièrement différent ; +221, 00221, national SN, espaces ; HMAC identique ; numéro faux/absent ; nom seul refusé ; contradiction officielle ; RSVP public sans lecture Sheets ; numéro manquant puis ajouté ; même QR récupéré ; deux scans HTTP simultanés ; une seule admission ; plusieurs billets pour la place ; deuxième passage refusé ; numéro officiel incorrect puis corrigé ; téléphone absent du ticket.
+Bases PGlite jetables et véritable handler HTTP local. Seul le transport Sheets est simulé depuis l’export privé ; aucun appel STS/IAM réel et aucune écriture Supabase hébergée. Aucun vrai billet ni admission réelle révoqué/consommé. Les numéros ne sont jamais inclus dans les assertions imprimées.
+Rapport privé de valeurs : .qa-artifacts/private-phone-results.json (quantités/libellés uniquement).
+
+10. MIGRATION DÉFINITIVE 006 — AUCUN CHANGEMENT NÉCESSAIRE POUR LA PRIORITÉ
+Fichier : supabase/migrations/006_hybrid_identity.sql
+SHA-256 inchangé : 7f6eb654b8f879422445adeb13bd66bd6baae2bf3824d3dab80608c1ec1ef313
+Pas de migration 007. Ne rejouer ni 004 ni 005.
+006 ajoute wedding_rsvp_identity privée (HMAC, version, horodatage), official_guest_id/admission_request_id, contraintes et deux index uniques. Quatre fonctions nouvelles SECURITY INVOKER, search_path pg_catalog,pg_temp ; droits EXECUTE réservés au backend. Le garde-fou de l’ancienne fonction empêche le retour à une admission par nom après rattachement officiel.
+Aucune suppression de confirmations, messages, QR, admissions, photos, comptes ou paramètres. RLS activé, aucun droit navigateur sur les empreintes, service_role SELECT/INSERT/UPDATE seulement sur cette table.
+L’état distant de 006 doit être revérifié dans SQL Editor ; rien n’a été appliqué à distance pendant cette campagne. Si elle existe déjà, ne pas la rejouer : comparer fonctions, contraintes, permissions et empreinte de l’artefact livré.
+La version phone-priority-20261124 utilise les objets 006 ; installer/vérifier 006 avant de la servir en production. Les anciens billets NAME restent utilisables sans téléphone. Les billets NAME_PHONE/PHONE existants se complètent via la récupération sans nouveau QR.
+
+11. SAUVEGARDE, APPLICATION ET ANCIENNES ADMISSIONS
+Dans Supabase SQL Editor, vérifier le projet mcnpagbcehupdbhshcea.
+A. Exécuter seulement supabase/activation/006-preflight-readonly.sql : état actuel, RLS/droits, nombres de confirmations/admissions.
+B. Exécuter 006-backup-before-readonly.sql ; exporter la colonne backup (CSV ou JSON) vers .qa-artifacts/private/capture-avant-006.csv. Capture transactionnelle cohérente RSVP/billets/messages/fonctions/ACL/contraintes ; pas de sauvegarde Auth/Storage, qui ne sont pas modifiés. Ne jamais committer cette capture.
+C. Après autorisation explicite du fichier exact, appliquer seulement 006 si absente. En cas d’erreur/état partiel, arrêter et diagnostiquer. Ne pas lancer de rollback destructif automatique.
+D. Exécuter 006-postflight-readonly.sql et 006-backup-after-readonly.sql ; conserver la nouvelle capture privée.
+S’il existe des admissions antérieures sans official_guest_id, les rapprocher explicitement : tant qu’une seule reste non rattachée, le nouveau moteur refuse toute nouvelle admission hybride. Ce garde-fou évite de rouvrir une place historique.
+Préparation HORS LIGNE, sans exécution SQL :
+  node scripts/prepare-guest-maintenance.mjs legacy-map --snapshot ".qa-artifacts/private/capture-avant-006.csv" --roster ".qa-artifacts/private/official-google-current-128.json"
+Rapprochement exact de l’empreinte historique uniquement si une seule identité correspond. Sinon, arrêt et fichier privé de correspondances UUID_RSVP -> AJ-xxx revu par le propriétaire, passé via --overrides. Plusieurs admissions vers la même place : arrêt.
+Le dossier produit comprend sauvegarde relue avec SHA-256, aperçu chiffré et legacy-map.sql. Sa mise en œuvre est une écriture de production distincte nécessitant autorisation. Elle conserve QR et horodatages et refuse une capture périmée.
+
+12. VARIABLES D’ENVIRONNEMENT — AUCUN SECRET CHANGÉ
+Serveur existant : SUPABASE_URL et SUPABASE_SECRET_KEY. Frontend existant : VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY (ou configuration publique déjà supportée). VITE_PUBLIC_SITE_URL recommandé https://alicia-jeff.vercel.app.
+GOOGLE_SHEETS_SPREADSHEET_ID : feuille privée existante, valeur par défaut exacte dans le serveur.
+GOOGLE_SHEETS_RANGE : recommandé 'Invités'!A1:G ; ancienne valeur A2:A automatiquement élargie pour les sept colonnes. Aucun identifiant Google dans le bundle frontend.
+GUEST_NAME_ORDER=mixed : compatibilité du format historique ; les mots du nouveau moteur sont indépendants de l’ordre.
+GCP_PROJECT_ID/NUMBER, pool, fournisseur et compte de service : valeurs vérifiées déjà présentes par défaut dans google-oidc.mjs ; pas de nouvelle clé JSON. Les restrictions équipe dev-full1, projet alicia-jeff, environnement production et les variables système réelles VERCEL/VERCEL_ENV sont conservées. Ne pas les fabriquer localement.
+GUEST_PHONE_HMAC_KEY : facultative, serveur uniquement, au moins 32 caractères, stable. Sans elle, utilisation de la clé serveur Supabase avec séparation de domaine alicia-jeff:guest-phone:v1:. Dans .env.local, la clé dédiée n’est pas définie et la clé serveur est présente ; seules ces présences ont été contrôlées.
+Ne pas ajouter/changer de clé HMAC après collecte sans procédure explicite de reprise des téléphones. Une rotation de la clé Supabase modifie aussi le HMAC si le repli est utilisé. Aucun secret nouveau n’est nécessaire pour cette livraison.
+GOOGLE_SHEETS_READINESS_ENABLED=false ou échéance expirée : maintenir les diagnostics désactivés. Aucun outil technique visible dans /photographe.
+Les présences locales ne démontrent pas la configuration Vercel Production actuelle. La recette d’identité fédérée réelle reste nécessaire après activation.
+
+13. IMPORT EXCEL ET COMPLÉMENTS GOOGLE SHEETS
+La feuille live a déjà ses sept colonnes : NE PAS remplacer son contenu avec le classeur local sans téléphone. La feuille live est la source actuelle.
+Pour un futur import voulu par vous : Fichier > Télécharger > Microsoft Excel pour sauvegarder d’abord la feuille live ; travailler sur une copie privée à jour, E:E en Texte brut. Importer d’abord le fichier final dans un classeur privé de contrôle, vérifier les 128 IDs et les modes. Copier uniquement les valeurs A1:G129 de l’onglet Invités vers l’onglet Invités existant, sans modifier URL/ID/partage et sans titre au-dessus de l’en-tête. Vérifier les éventuelles lignes résiduelles avant de les toucher.
+En-têtes exacts : guest_id | official_name | confirmed_name | aliases | telephone | verification_mode | authorized
+Modes : name / name_phone / phone. authorized : TRUE/FALSE ou VRAI/FAUX explicites. Ne pas renuméroter les AJ-001 à AJ-128, même après tri.
+Pour un simple ajout de téléphone : modifier uniquement E sur la bonne ligne guest_id, conserver les vides inconnus, saisir +indicatif réel. Aucun import global, migration, changement de code, redeploiement, redémarrage ou régénération de billet.
+La liste reste privée, compte de service existant Lecteur ; ne jamais « publier sur le Web ». Les 128 invités et les modes actuels sont préservés. L’écart 63/28 doit être compris par le propriétaire avant de réduire volontairement un mode PHONE/NAME_PHONE en NAME ; aucun assouplissement implicite n’a été fait.
+
+14. NETTOYAGE SÉLECTIF PRÊT — AUCUNE SUPPRESSION HÉBERGÉE
+Ne pas sélectionner par nom ressemblant à Test. Aucun RSVP de production n’est automatiquement déclaré fictif.
+Après recette, exporter une capture fraîche via 006-backup-after-readonly.sql. Préparer .qa-artifacts/private/ids-recette.json avec uniquement les UUID RSVP explicitement reconnus comme recette : ["UUID-RSVP-1","UUID-RSVP-2"].
+Préparer hors ligne :
+  node scripts/prepare-guest-maintenance.mjs cleanup --snapshot ".qa-artifacts/private/capture-apres-006.csv" --ids ".qa-artifacts/private/ids-recette.json"
+Le script n’a ni accès réseau ni mode apply. Sorties privées : backup.json, preview.json avec quantités/SHA-256, cleanup.sql. Relire les UUID, quantités et dépendances ; demander une confirmation explicite du lot exact avant toute exécution SQL.
+Le SQL verrouille brièvement les tables, compare les lignes à la capture et supprime dans une transaction seulement messages associés, empreintes, billets/admissions et RSVP sélectionnés. Une divergence annule l’ensemble. Comptes, photos, albums, paramètres, invités officiels et autres RSVP restent hors périmètre. Quotas/sessions Supabase Auth non purgés.
+Après accord et exécution manuelle : nouvelle capture, comparaison du périmètre, anciens QR de recette = BILLET NON RECONNU. Les scripts ne s’appliquent jamais automatiquement.
+Les références locales de recette peuvent être retirées individuellement du navigateur après identification de leurs billets ; ne pas vider globalement les reçus d’un appareil partagé. Les simples reçus locaux ne peuvent pas réactiver un QR supprimé côté serveur.
+Une suppression de recette ou un rattachement historique doit toujours avoir une sauvegarde privée récente ; sa restauration ultérieure n’est jamais automatique.
+
+15. DÉPLOIEMENT ET RECETTE PHYSIQUE RESTANTS
+Après autorisation : sauvegarde/précontrôles, 006 seulement si absente, postcontrôles et reprise des admissions historiques nécessaires, puis commit/push du lot ci-dessous et déploiement du projet Vercel existant. Ne pas déployer le backend hybride avant ses objets SQL.
+Attendre Ready ; /api/health doit indiquer phone-priority-20261124. La lecture HTTP anonyme effectuée pendant cette campagne a reçu 302 vers vercel.com : la version publique actuelle n’a donc pas pu être confirmée automatiquement. Ne pas désactiver une protection Vercel pour contourner ce contrôle ; vérifier avec votre session autorisée. Cela ne démontre pas une panne applicative.
+Tester réellement la chaîne Vercel OIDC → STS → IAM → Sheets : l’export Drive de cette campagne ne la remplace pas. Une identité fédérée de Production n’est pas simulée localement pour contourner les restrictions.
+Pour une recette positive, utiliser un environnement séparé ou une place dédiée de recette explicitement autorisée, jamais AJ-055 ni un autre des 128 invités réels. L’ajout d’une place de recette ou toute consommation de production nécessite votre accord préalable ; aucun nouveau compte n’est requis.
+iPhone Safari et Android Chrome/caméra native : deux invités successifs sur un appareil, PNG automatique et dossier/aperçu, modale persistante, second téléchargement du même QR, PDF, rechargement, récupération, pays CM/SN/autre.
+Personnel : scan puis ouverture du lien, session autorisée, résultat automatique, second scan utilisé ; deux téléphones simultanés ne doivent admettre qu’une fois ; numéro manquant puis ajouté/corrigé sur une place de recette ; absence de Google = refus sans consommation. Mesurer le temps réel 4G jusqu’au résultat sans journaliser le QR/nom/téléphone.
+Photographe : espace toujours limité aux albums/photos, import en brouillon, publication/masquage. Galerie et téléchargements publiés après le 18 décembre 2026 à 15 h UTC, date inchangée. Ne pas l’avancer pour les tests ; contrôler l’ouverture au moment prévu ou en environnement isolé.
+Aucun iPhone/Android physique n’est piloté dans les tests de cette campagne. Les navigateurs automatisés et les largeurs mobiles ne certifient ni caméra native, ni navigateur WhatsApp, ni sauvegarde du fichier sur ces appareils.
+
+16. RETOUR ARRIÈRE
+Conserver les captures privées avant/après 006, le classeur live sauvegardé et le commit edbd7cc.
+Avant toute admission/rattachement hybride : supabase/rollback/006_disable_hybrid.sql conserve toutes les données, rétablit l’ancien chemin et révoque l’appel d’admission hybride ; il refuse si official_guest_id est déjà présent. Exécution seulement après autorisation. Coordonner tout retour applicatif avec l’état SQL et la feuille ; ne pas servir un backend hybride dont l’appel a été révoqué.
+Après une admission/rattachement hybride : ne pas redéployer aveuglément un ancien moteur par nom, ne pas effacer les guest_id, ne pas restaurer une ancienne feuille qui rouvrirait les places. Conserver le garde-fou, interrompre les admissions concernées et diagnostiquer avant correction autorisée.
+Le rollback n’efface pas les nouvelles tables/empreintes. Une restauration ciblée de données nettoyées exige une analyse des contraintes, une nouvelle sauvegarde et une autorisation séparée.
+Aucune suppression, purge ou restauration automatique dans cette livraison.
+
+17. COMMANDES LOCALES ET GIT — GIT NON EXÉCUTÉ
+PowerShell :
+  Set-Location -LiteralPath "C:\Users\Hp EliteBook\Downloads\alicia-jeff-site-local-v3"
+  npm run dev
+Le serveur local utilise les véritables handlers et votre configuration Supabase existante. Ne pas y consommer de vrai billet ni effectuer une recette destructive : localhost ne signifie pas base isolée.
+Contrôles locaux sans modification de production :
+  npm run verify:code
+  node scripts/test-browser.mjs --hybrid
+  node scripts/test-browser.mjs --multi-rsvp
+  npm run test:concurrency
+  node scripts/test-private-phone.mjs
+Build seul : npm run build
+Le dernier script nécessite l’export privé existant ; il reste optionnel hors de votre ordinateur. Les tests navigateur utilisent SQL réel isolé et des transports Auth/Google/Storage simulés.
+
+FICHIERS À INCLURE DANS LE COMMIT (47)
+.env.example
+.gitignore
+package-lock.json
+package.json
+scripts/check-frontend-secrets.mjs
+scripts/test-browser.mjs
+scripts/test-ticket-concurrency.mjs
+serverless/handler.mjs
+serverless/official-list.mjs
+serverless/release.mjs
+serverless/repository.mjs
+serverless/ticket-page.mjs
+serverless/validation.mjs
+src/EntryPage.tsx
+src/components/RsvpSection.tsx
+src/index.css
+src/lib/rsvpSessions.ts
+src/lib/useGuidedScroll.ts
+tests/built-runtime.test.mjs
+tests/database.mjs
+tests/full-browser-fixture.mjs
+tests/rsvp-form.test.mjs
+tests/scan-google.test.mjs
+tests/ticket-entry.test.mjs
+docs/HYBRID-LIVRAISON-20261124.txt
+scripts/extract-private-roster.py
+scripts/lib/guest-maintenance.mjs
+scripts/measure-hybrid.mjs
+scripts/prepare-guest-maintenance.mjs
+scripts/test-private-phone.mjs
+serverless/phone.mjs
+serverless/roster.mjs
+shared/phone.d.mts
+shared/phone.mjs
+src/components/PhoneField.tsx
+src/components/TicketConfirmation.tsx
+supabase/activation/006-backup-after-readonly.sql
+supabase/activation/006-backup-before-readonly.sql
+supabase/activation/006-postflight-readonly.sql
+supabase/activation/006-preflight-readonly.sql
+supabase/migrations/006_hybrid_identity.sql
+supabase/rollback/006_disable_hybrid.sql
+tests/guest-maintenance.test.mjs
+tests/hybrid-api.test.mjs
+tests/hybrid-http.mjs
+tests/hybrid-phone-api.test.mjs
+tests/hybrid-roster.test.mjs
+
+Commandes Git recommandées après relecture et autorisation du lot :
+  git add -- ".env.example" ".gitignore" "package-lock.json" "package.json" "scripts/check-frontend-secrets.mjs" "scripts/test-browser.mjs" "scripts/test-ticket-concurrency.mjs" "serverless/handler.mjs" "serverless/official-list.mjs" "serverless/release.mjs" "serverless/repository.mjs" "serverless/ticket-page.mjs" "serverless/validation.mjs" "src/EntryPage.tsx" "src/components/RsvpSection.tsx" "src/index.css" "src/lib/rsvpSessions.ts" "src/lib/useGuidedScroll.ts" "tests/built-runtime.test.mjs" "tests/database.mjs" "tests/full-browser-fixture.mjs" "tests/rsvp-form.test.mjs" "tests/scan-google.test.mjs" "tests/ticket-entry.test.mjs" "docs/HYBRID-LIVRAISON-20261124.txt" "scripts/extract-private-roster.py" "scripts/lib/guest-maintenance.mjs" "scripts/measure-hybrid.mjs" "scripts/prepare-guest-maintenance.mjs" "scripts/test-private-phone.mjs" "serverless/phone.mjs" "serverless/roster.mjs" "shared/phone.d.mts" "shared/phone.mjs" "src/components/PhoneField.tsx" "src/components/TicketConfirmation.tsx" "supabase/activation/006-backup-after-readonly.sql" "supabase/activation/006-backup-before-readonly.sql" "supabase/activation/006-postflight-readonly.sql" "supabase/activation/006-preflight-readonly.sql" "supabase/migrations/006_hybrid_identity.sql" "supabase/rollback/006_disable_hybrid.sql" "tests/guest-maintenance.test.mjs" "tests/hybrid-api.test.mjs" "tests/hybrid-http.mjs" "tests/hybrid-phone-api.test.mjs" "tests/hybrid-roster.test.mjs"
+  git diff --cached --check
+  git diff --cached --stat
+  git diff --cached --name-only
+  git commit -m "Finalize phone-priority guest recognition and secure admissions"
+  git push origin main
+Le push peut lancer automatiquement Vercel. Ne pas le faire avant validation SQL et autorisation de livraison. Ne jamais git add -f une capture, un classeur, .env.local, .qa-artifacts ou outputs/hybrid-20261124.
+
+18. PREUVES ET LIMITES DES TESTS
+npm run verify:code : code de sortie 0, tous les contrôles réussis. TypeScript, lint, 7 tests du backend historique + 265 tests API/SQL/unitaires = 272 tests, puis 7 assertions de défilement guidé ; aucun échec ou test ignoré.
+Build Vite réussi : 15 artefacts texte contrôlés, aucun secret privilégié, identité Google ou code HMAC serveur dans le bundle. La validation téléphonique reste chargée à la demande ; App 78,44 ko brut / 27,59 ko gzip, métadonnées téléphone séparées 192,26 ko / 49,63 ko gzip.
+Runtime local avec configuration réelle : 16 contrôles HTTP réussis, /api/admin/state sans connexion = 401, ressources sensibles = 404 ; six tables métier compatibles, bucket wedding-photos privé et lecture réelle des souvenirs Supabase réussis, sans lecture de ligne d’invité ni requête de création valide.
+Migrations 001–005, vercel.json, .env.local et composants photographe non modifiés. git diff --check sans erreur.
+Tests pays : 8 tests d’intégration HTTP/SQL ciblés réussis, normalisation/HMAC SN/CM/international, homonymes, numéros partagés, lecture numérique UNFORMATTED_VALUE et ajout/correction de la liste ; inclus dans les 265 tests API.
+Sauvegarde/nettoyage : tests PostgreSQL isolés des captures JSON/CSV, refus de capture périmée, reprise historique sans conjecture, suppression limitée aux UUID approuvés et invalidation du QR synthétique ; inclus dans les 265 tests.
+Journaux hors Git : .qa-artifacts/phone-priority-verify.log, phone-priority-concurrency.log, phone-priority-private-test.log, phone-priority-production-audit.json et rapports browser-hybrid/multi/general.json dans finalisation-20261120/.
+Edge hybride : 35 contrôles / 24 vérifications de largeur ; multi-RSVP : 18 / 8 ; général : 31 / 24, sans erreur JavaScript bloquante.
+Test privé : 3 scénarios et 28 assertions réussies. PostgreSQL 16 indépendant : cinq courses validées ; une seule admission par place, reprise de requête idempotente.
+Audit npm --omit=dev : zéro vulnérabilité de production. Aucun upgrade forcé hors périmètre.
+Les résultats Google de cette campagne sur données réelles sont obtenus sur une copie privée isolée. L’identité fédérée et les droits cloud n’ont pas été modifiés. Aucun véritable guest_id n’a été consommé à distance.
+Les scripts de préparation, sauvegarde, nettoyage et retour arrière sont testés localement. Aucune sauvegarde fraîche de production n’a été exécutée pendant cette campagne ; elle doit être réalisée avant toute écriture autorisée.
+Les téléphones manquants n’exigent aucun développement supplémentaire. Les étapes restantes sont l’activation SQL autorisée, la reprise historique éventuelle, la livraison autorisée et les tests physiques/Production contrôlés, pas l’attente de tous les numéros.

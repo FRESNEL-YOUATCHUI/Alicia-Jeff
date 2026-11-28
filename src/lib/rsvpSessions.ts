@@ -1,7 +1,8 @@
 import type {Ticket} from './types';
+import type {PhoneCountry} from '../../shared/phone.mjs';
 import type {RsvpFields} from '../../shared/rsvp-reference.mjs';
 const PREFIX='aj-rsvp-v3:',SELECTED='aj-rsvp-selected-v3';
-export type Receipt={ref:string;payload?:RsvpFields;ticket?:Ticket;};
+export type Receipt={ref:string;payload?:RsvpFields;ticket?:Ticket;phone_required?:boolean;phone_country?:PhoneCountry;};
 const memory=new Map<string,Receipt>();let selected:string|null=null;
 function valid(value:unknown):value is Receipt {const r=value as Receipt;return !!r&&typeof r.ref==='string'&&!!(r.ticket?.qr_token||r.payload?.first_name);}
 export function receipts():Receipt[]{

@@ -9,3 +9,6 @@ dist/
 .qa-artifacts/
 .vercel
 .env*
+
+# Private official guest workbook and its rendered checks
+outputs/hybrid-20261124/

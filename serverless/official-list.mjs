@@ -1,8 +1,9 @@
 import {createGoogleSheetsAuth} from './google-oidc.mjs';
 import {ApiError} from './http.mjs';
+import {compileRoster,recognizeGuest,ROSTER_COLUMNS} from './roster.mjs';
 export const normalizeGuestName=value=>value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/\s+/gu,' ');
 export const DEFAULT_SHEET_ID='1mikI1pPvSK0CvslUlUKlwROowJBP5Q9FCzGiZ9ucUB0';
-export const DEFAULT_SHEET_RANGE="'Invités'!A2:A";
+export const DEFAULT_SHEET_RANGE="'Invités'!A1:G";
 const unavailable=()=>new ApiError(503,'official_list_unavailable','La liste officielle est indisponible. Aucune entrée autorisée.');
 export function officialNames(guest,order='mixed'){
  if(!['first_last','last_first','mixed'].includes(order))throw unavailable();
@@ -26,13 +27,15 @@ export class OfficialList {
  constructor({env=process.env,fetchImpl=fetch,authFactory=createGoogleSheetsAuth}={}){
   this.env=env;this.fetch=fetchImpl;this.authFactory=authFactory;
  }
- async match(guest){
+ async match(guest,{secret}={}){
   const env=this.env,names=officialNames(guest,env.GUEST_NAME_ORDER||'mixed');
-  const id=env.GOOGLE_SHEETS_SPREADSHEET_ID||DEFAULT_SHEET_ID,range=env.GOOGLE_SHEETS_RANGE||DEFAULT_SHEET_RANGE;
-  if(!id||!/^[A-Za-z0-9_-]{20,200}$/.test(id)||!range||!/^'[^']{1,100}'!A2:A(?:10001)?$/.test(range))throw unavailable();
+  const id=env.GOOGLE_SHEETS_SPREADSHEET_ID||DEFAULT_SHEET_ID;let range=env.GOOGLE_SHEETS_RANGE||DEFAULT_SHEET_RANGE;
+  // Existing A2:A configuration is expanded to read the schema header as well.
+  range=range.replace(/!A2:A(?:10001)?$/,'!A1:G10001');
+  if(!id||!/^[A-Za-z0-9_-]{20,200}$/.test(id)||!range||!/^'[^']{1,100}'!A1:G(?:10001)?$/.test(range))throw unavailable();
   try{
    this.auth??=this.authFactory({env});
-   const url='https://sheets.googleapis.com/v4/spreadsheets/'+id+'/values/'+encodeURIComponent(range)+'?valueRenderOption=FORMATTED_VALUE&majorDimension=ROWS';
+   const url='https://sheets.googleapis.com/v4/spreadsheets/'+id+'/values/'+encodeURIComponent(range)+'?valueRenderOption=UNFORMATTED_VALUE&majorDimension=ROWS';
    const headers=await this.auth.getRequestHeaders(url);
    const response=await this.fetch(url,{headers,signal:AbortSignal.timeout(8000),cache:'no-store',redirect:'error'});
    if(!response.ok)throw unavailable();
@@ -42,9 +45,18 @@ export class OfficialList {
     bytes+=chunk.byteLength;if(bytes>2*1024*1024)throw unavailable();chunks.push(chunk);
    }
    const text=Buffer.concat(chunks).toString('utf8');
-   const data=JSON.parse(text);
+   const fetchedAt=Date.now();const data=JSON.parse(text);
    // Fetch every time. No stale positive result or permanent negative cache.
-   return inspectOfficialRows(data.values,names);
+   const rows=data.values;
+   if(Array.isArray(rows)&&rows[0]?.[0]===ROSTER_COLUMNS[0]){
+    const roster=compileRoster(rows,{secret:secret??env.GUEST_PHONE_HMAC_KEY??env.SUPABASE_SECRET_KEY});
+    const match=recognizeGuest(roster,guest);if(Date.now()>=fetchedAt+5000)throw unavailable();return {...match,hybrid:true,expires_at:new Date(fetchedAt+5000).toISOString()};
+   }
+   // Transitional read compatibility for the previous one-column sheet only.
+   // A malformed multi-column structure is never interpreted as the old list.
+   if(!Array.isArray(rows)||rows.some(r=>!Array.isArray(r)||r.length>1))throw unavailable();
+   const header=String(rows[0]?.[0]||'').toLowerCase();
+   return inspectOfficialRows(["nom complet","nom de l’invité","nom de l'invité"].includes(header)?rows.slice(1):rows,names);
   }catch{throw unavailable();}
  }
 }

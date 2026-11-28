@@ -1,5 +1,6 @@
 import {createHash,createHmac,randomBytes} from 'node:crypto';
 import {ApiError} from './http.mjs';
+import {phoneHash} from './phone.mjs';
 import {isBoundRsvpRef,matchesRsvpRef} from '../shared/rsvp-reference.mjs';
 export const hashRef=value=>createHash('sha256').update(value).digest('hex');
 export class Repository {
@@ -11,7 +12,7 @@ export class Repository {
       const known=codes[error.code];
       if(known)throw new ApiError(...known,known[0]===429?{'Retry-After':'60'}:{});
       // Schema/cache errors remain actionable without exposing SQL or private SDK details.
-      if(['PGRST202','PGRST205','42883','42P01','42703'].includes(error.code)){const failure=new ApiError(503,'schema_required','Le service attend la validation de son schéma de données.');failure.missingTicketActivation=name==='confirm'&&error.code==='PGRST202';throw failure;}
+      if(['PGRST202','PGRST205','42883','42P01','42703'].includes(error.code)){const failure=new ApiError(503,'schema_required','Le service attend la validation de son schéma de données.');failure.missingTicketActivation=name==='confirm'&&error.code==='PGRST202';failure.missingIdentityActivation=['confirm_identity','ticket_lookup_identity'].includes(name)&&['PGRST202','42883'].includes(error.code);throw failure;}
       throw new ApiError(503,'database_unavailable','Les données sont momentanément indisponibles.');
     }
     return data;
@@ -22,19 +23,21 @@ export class Repository {
     const key=createHmac('sha256',secret).update(scope+':'+String(ip).split(',')[0].trim()).digest('hex');
     await this.rpc('rate',{p_key:key,p_limit:limit,p_seconds:seconds});
   }
-  async rsvp(input){
-    const {client_ref,...fields}=input,p_input={...fields,ref_hash:hashRef(client_ref)};
+  async rsvp(input,{phoneSecret}={}){
+    const {client_ref,telephone,...fields}=input,p_input={...fields,ref_hash:hashRef(client_ref)};
     // Bind modern references to the entire payload BEFORE any read/write. Different
     // payloads cannot race through the historical SQL upsert under the same hash.
     if(isBoundRsvpRef(client_ref)&&!await matchesRsvpRef(client_ref,fields))throw new ApiError(409,'rsvp_reference_mismatch','Cette référence appartient à une autre confirmation. Choisissez « Confirmer pour une autre personne ».');
     const existing=await this.findRsvp('ref_hash',p_input.ref_hash);
     if(existing){
       if(existing.first_name!==fields.first_name||existing.last_name!==fields.last_name)throw new ApiError(409,'rsvp_reference_mismatch','Cette référence appartient à une autre personne. Récupérez son billet ou commencez une nouvelle confirmation.');
-      return {...await this.restoreTicket(client_ref),message_published:false};
+      try{return await this.rpc('confirm_identity',{p_input,p_token:randomBytes(32).toString('base64url'),p_phone_hash:phoneHash(telephone,phoneSecret)});}catch(error){if(!error.missingIdentityActivation||telephone)throw error;return {...await this.restoreTicket(client_ref),message_published:false};}
     }
     // Old browser-wide references remain recoverable, but must never create or
     // overwrite another guest. New confirmations use payload-bound references.
     if(!isBoundRsvpRef(client_ref))throw new ApiError(409,'fresh_confirmation_required','Rechargez le site pour commencer une nouvelle confirmation individuelle.');
+    try{return await this.rpc('confirm_identity',{p_input,p_token:randomBytes(32).toString('base64url'),p_phone_hash:phoneHash(telephone,phoneSecret)});}
+    catch(error){if(!error.missingIdentityActivation||telephone)throw error;}
     try{return await this.rpc('confirm',{p_input,p_token:randomBytes(32).toString('base64url')});}
     catch(error){
       if(!(error instanceof ApiError)||!error.missingTicketActivation)throw error;
@@ -64,7 +67,10 @@ export class Repository {
       return restored.ticket.qr_token;
     }catch(error){if(error instanceof ApiError&&error.status===404)return null;throw error;}
   }
-  lookupTicket(token){return this.rpc('ticket_lookup',{p_token:token});}
+  async lookupTicket(token){try{return await this.rpc('ticket_lookup_identity',{p_token:token});}catch(error){if(!error.missingIdentityActivation)throw error;return this.rpc('ticket_lookup',{p_token:token});}}
+  enterOfficial(token,version,identityVersion,guestId,requestId,expires){return this.rpc('ticket_enter_official',{p_token:token,p_expected_updated_at:version,p_expected_identity_version:identityVersion??0,p_guest_id:guestId,p_request_id:requestId,p_roster_expires_at:expires});}
+  async phoneMetadata(result){const guest=await this.lookupTicket(result.ticket.qr_token);return {...result,phone_present:!!guest?.phone_hash,identity_version:guest?.identity_version??0};}
+  setTicketPhone(token,phone,version,secret,country='SN'){return this.rpc('ticket_phone_set',{p_token:token,p_phone_hash:phoneHash(phone,secret,country),p_expected_revision:version});}
   enterTicket(token,version,name){return this.rpc('ticket_enter',{p_token:token,p_expected_updated_at:version,p_name_hash:hashRef(name)});}
   message(input){const {client_ref,...fields}=input;return this.rpc('message',{p_input:{...fields,ref_hash:hashRef(client_ref)}});}
   publicState(){return this.rpc('public_state');}

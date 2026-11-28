@@ -29,7 +29,7 @@ export function requireScanProof(req,body,secret,now=Date.now()){
   throw new ApiError(403,'scan_navigation_required','L’ouverture a expiré. Rouvrez le lien du billet.');
 }
 export function ticketResult(status,extra={}){
- const labels={valid:'BILLET VALIDE',absent:'INVITÉ NON RECONNU',unknown:'BILLET NON RECONNU',used:'BILLET DÉJÀ UTILISÉ',error:'ERREUR DE VÉRIFICATION'};
+ const labels={valid:'BILLET VALIDE',absent:'INVITÉ NON RECONNU',unknown:'BILLET NON RECONNU',used:'BILLET DÉJÀ UTILISÉ',error:'ERREUR DE VÉRIFICATION',identity:'IDENTITÉ À CONFIRMER'};
  return {status,label:labels[status]||labels.error,admitted:status==='valid',...extra};
 }
 export function sendTicketPage(req,res,{token,secret,invalid=false,failed=false}){
@@ -49,7 +49,7 @@ export function sendTicketPage(req,res,{token,secret,invalid=false,failed=false}
 
  "async function verify(){if(started||document.visibilityState!=='visible'||document.prerendering)return;started=true;action.hidden=true;title.textContent='VÉRIFICATION EN COURS…';detail.textContent='Patientez quelques instants.';",
  "try{const response=await fetch('/api/tickets/verify',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:input.token,proof:input.proof}),signal:AbortSignal.timeout(20000)});const data=await response.json();",
- "if(!response.ok){failure(data.code);return;}if(!['valid','absent','unknown','used','error'].includes(data.status))throw Error();",
+ "if(!response.ok){failure(data.code);return;}if(!['valid','absent','unknown','used','error','identity'].includes(data.status))throw Error();",
  "title.textContent=data.label;document.body.dataset.result=data.status;name.textContent=data.guest_full_name||'';",
  "detail.textContent=data.status==='valid'?'Première entrée enregistrée. Bienvenue !':data.status==='used'?'Entrée déjà enregistrée. Ne pas autoriser une seconde entrée.':data.status==='absent'?'Ce nom ne figure pas sur la liste officielle. Entrée non autorisée.':data.status==='unknown'?'Ce billet ne correspond à aucune confirmation. Entrée non autorisée.':data.reason==='ambiguous_name'?'Nom identique présent plusieurs fois dans la liste. Vérification humaine nécessaire. Entrée non autorisée.':'Vérification impossible. Entrée non autorisée.';",
  "}catch{failure();}}",

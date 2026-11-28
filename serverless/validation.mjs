@@ -1,4 +1,5 @@
 import {ApiError} from './http.mjs';
+import {normalizePhone} from './phone.mjs';
 export const MAX_PHOTO_BYTES=20*1024*1024;
 export const PHOTO_TYPES=new Set(['image/jpeg','image/png','image/webp']);
 export function string(value, max, {required=false,field='champ',multiline=false}={}) {
@@ -13,10 +14,11 @@ export function bool(value,field){if(typeof value!=='boolean')throw new ApiError
 export function offset(value){if(value===null||value===undefined)return 0;if(!/^\d+$/.test(String(value))||Number(value)>100_000)throw new ApiError(400,'invalid_offset','Page non valide.');return Number(value);}
 export function rejectUnknown(body,allowed){if(Object.keys(body).some(k=>!allowed.includes(k)))throw new ApiError(400,'unexpected_field','Le formulaire contient un champ non pris en charge.');}
 export function rsvpInput(body){
- rejectUnknown(body,['first_name','last_name','participants','song','message','website','client_ref']);
+ rejectUnknown(body,['first_name','last_name','participants','song','message','website','client_ref','telephone','phone_country']);
  if(body.website)throw new ApiError(400,'invalid_submission','Le formulaire n’a pas pu être envoyé.');
  if(body.participants!==undefined&&body.participants!==1)throw new ApiError(400,'invalid_participants','La confirmation est individuelle.');
- return {first_name:string(body.first_name,80,{required:true,field:'prénom'}),last_name:string(body.last_name,80,{required:true,field:'nom'}),participants:1,song:string(body.song??'',200,{field:'chanson'}),message:string(body.message??'',2000,{field:'message',multiline:true}),client_ref:clientRef(body.client_ref)};
+ let telephone;try{telephone=normalizePhone(body.telephone,body.phone_country??'SN');}catch{throw new ApiError(400,'invalid_phone','Vérifiez le numéro de téléphone et son indicatif.');}
+ return {...(telephone?{telephone}:{}),first_name:string(body.first_name,80,{required:true,field:'prénom'}),last_name:string(body.last_name,80,{required:true,field:'nom'}),participants:1,song:string(body.song??'',200,{field:'chanson'}),message:string(body.message??'',2000,{field:'message',multiline:true}),client_ref:clientRef(body.client_ref)};
 }
 export function messageInput(body){rejectUnknown(body,['author','body','client_ref','website']);if(body.website)throw new ApiError(400,'invalid_submission','Le message n’a pas pu être envoyé.');return{author:string(body.author,80,{required:true,field:'prénom'}),body:string(body.body,2000,{required:true,field:'message',multiline:true}),client_ref:clientRef(body.client_ref)};}
 export function uploadInput(body){

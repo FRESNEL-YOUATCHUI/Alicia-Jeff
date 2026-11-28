@@ -1,7 +1,7 @@
 import {PGlite} from '@electric-sql/pglite';
 import fs from 'node:fs/promises';
 export const ALBUM='10000000-0000-4000-8000-000000000001',STAFF='20000000-0000-4000-8000-000000000001';
-export async function database(){
+export async function database({hybrid=false}={}){
  const pg=new PGlite();
  await pg.exec(await fs.readFile(new URL('./schema-fixture.sql',import.meta.url),'utf8'));
  const sql=await fs.readFile(new URL('../supabase/migrations/001_serverless.sql',import.meta.url),'utf8');
@@ -10,6 +10,7 @@ export async function database(){
  await pg.exec(access);await pg.exec(access);
  await pg.exec(await fs.readFile(new URL('../supabase/migrations/004_ticket_entry.sql',import.meta.url),'utf8'));
  await pg.exec(await fs.readFile(new URL('../supabase/migrations/005_draft_uploads.sql',import.meta.url),'utf8'));
+ if(hybrid)await pg.exec(await fs.readFile(new URL('../supabase/migrations/006_hybrid_identity.sql',import.meta.url),'utf8'));
  return {pg,sql};
 }
 export function clientFor(pg){

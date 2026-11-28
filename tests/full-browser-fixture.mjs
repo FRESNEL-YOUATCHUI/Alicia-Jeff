@@ -4,13 +4,15 @@ import path from 'node:path';
 import {randomBytes,createHmac} from 'node:crypto';
 import {database,clientFor,STAFF} from './database.mjs';
 import {Repository} from '../serverless/repository.mjs';
+import {OfficialList} from '../serverless/official-list.mjs';
+import {ROSTER_COLUMNS} from '../serverless/roster.mjs';
 import {createHandler} from '../serverless/handler.mjs';
 import {requireStaff} from '../serverless/supabase.mjs';
 import {inspectImage} from '../serverless/storage.mjs';
 import {ApiError} from '../serverless/http.mjs';
 import {mintOwnerProbeGrant} from '../serverless/owner-probe-grant.mjs';
-export async function fullBrowserFixture(){
- const {pg}=await database(),client=clientFor(pg),repo=new Repository(client),objects=new Map(),secret=randomBytes(32).toString('hex');let url,cardFailures=0;
+export async function fullBrowserFixture({hybrid=false}={}){
+ const {pg}=await database({hybrid}),client=clientFor(pg),repo=new Repository(client),objects=new Map(),secret=randomBytes(32).toString('hex');let url,cardFailures=0;
  await pg.exec("update wedding_settings set gallery_published=true,release_at=now()-interval '1 hour';update wedding_albums set published=true;");
  const sign=(id,expires)=>createHmac('sha256',secret).update(id+':'+expires).digest('hex');
  const storage={
@@ -19,7 +21,9 @@ export async function fullBrowserFixture(){
   async verify(u){const file=objects.get(u.storage_path);if(!file)throw new ApiError(409,'upload_incomplete','Import absent.');if(file.data.length!==u.size||file.type!==u.content_type)throw new ApiError(415,'photo_mismatch','Image non conforme.');inspectImage(file.data.subarray(0,131072),file.data.subarray(-12),file.data.length,file.type);},
   async remove(paths){paths.forEach(p=>objects.delete(p));}
  };
- const handler=createHandler({repo,storage,authenticate:req=>requireStaff(req,client),rateSecret:secret,googleSheetsReadiness:async()=>({status:200,body:{ready:true,sheets_readable:true}}),officialList:{async match(guest){const name=(guest.first_name+' '+guest.last_name).toLowerCase();return{status:name==='camille test'?'recognized':'absent',name};}}});
+ const roster=[ROSTER_COLUMNS,['AJ-001','Camille Test','','','','name',true],['AJ-015','Astou','','','770000004','name_phone',true],['AJ-016','Astou','','','770000005','name_phone',true],['AJ-017','Cas Cameroun','','','+237699123456','name_phone',true]];
+ const hybridList=new OfficialList({env:{},authFactory:()=>({getRequestHeaders:async()=>new Headers()}),fetchImpl:async()=>new Response(JSON.stringify({values:roster}))});
+ const handler=createHandler({repo,storage,authenticate:req=>requireStaff(req,client),rateSecret:secret,googleSheetsReadiness:async()=>({status:200,body:{ready:true,sheets_readable:true}}),officialList:hybrid?hybridList:{async match(guest){const name=(guest.first_name+' '+guest.last_name).toLowerCase();return{status:name==='camille test'?'recognized':'absent',name};}}});
  const root=path.resolve('dist');const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.mp4':'video/mp4'};
  const server=http.createServer(async(req,res)=>{try{
   const route=new URL(req.url,'http://local.invalid');

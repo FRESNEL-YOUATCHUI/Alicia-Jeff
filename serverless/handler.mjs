@@ -1,4 +1,4 @@
-import {timingSafeEqual} from 'node:crypto';
+import {randomUUID,timingSafeEqual} from 'node:crypto';
 import {RELEASE} from './release.mjs';
 import {ApiError,checkOrigin,readJson,requireMethod,routeFromRequest,sendError,sendJson} from './http.mjs';
 import {albumPatch,bool,clientRef,messageInput,offset,rejectUnknown,rsvpInput,string,uploadInput,uuid} from './validation.mjs';
@@ -36,6 +36,7 @@ export function createHandler(dependencies){
       if(route.startsWith('/api/admin/')||protectedTicket)bearerToken(req);
       const deps=dependencies??(()=>{const client=getSupabase();return{repo:new Repository(client),storage:new PhotoStorage(client),authenticate:r=>requireStaff(r,client),rateSecret:serverConfig().key};})();
       const {repo,storage}=deps;
+      const phoneSecret=deps.phoneSecret??process.env.GUEST_PHONE_HMAC_KEY??deps.rateSecret;
       if(!['GET','HEAD'].includes(req.method))checkOrigin(req);
       let staff;
       if(route.startsWith('/api/admin/')||protectedTicket)staff=await deps.authenticate(req);
@@ -57,37 +58,39 @@ export function createHandler(dependencies){
         sendTicketPage(req,res,{token,secret:deps.rateSecret});return;
       }else if(route==='/api/tickets/verify'){
         requireMethod(req,['POST']);
-        const body=await readJson(req);rejectUnknown(body,['token','proof']);
+        const body=await readJson(req);rejectUnknown(body,['token','proof','request_id']);const requestId=body.request_id===undefined?randomUUID():uuid(body.request_id,'requête de contrôle');
         if(!isTicketReference(body.token)){result=ticketResult('unknown');}
         else{
           requireScanProof(req,body,deps.rateSecret);
-          await rate('ticket-verify',120,60);await rate('ticket:'+hashRef(body.token),6,60);
+          await Promise.all([rate('ticket-verify',120,60),rate('ticket:'+hashRef(body.token),6,60)]);
           const entryToken=isLegacyTicket(body.token)?await repo.resolveLegacyTicket(body.token):body.token;
           const guest=entryToken?await repo.lookupTicket(entryToken):null;
           if(!guest)result=ticketResult('unknown');
-          else if(guest.checked_in_at)result=ticketResult('used',{checked_in_at:guest.checked_in_at});
+          else if(guest.checked_in_at)result=guest.admission_request_id===requestId?ticketResult('valid',{checked_in_at:guest.checked_in_at,replayed:true,guest_full_name:guest.first_name+' '+guest.last_name}):ticketResult('used',{checked_in_at:guest.checked_in_at,guest_full_name:guest.first_name+' '+guest.last_name});
           else{
             // Keep Sheets requests below its per-account quota. A denied request never admits.
             await repo.rpc('rate',{p_key:hashRef('official-sheet-read-v1'),p_limit:45,p_seconds:60});
-            const match=await (deps.officialList??officialList).match(guest);
-            if(match.status==='absent')result=ticketResult('absent');
-            else if(match.status==='ambiguous')result=ticketResult('error',{reason:'ambiguous_name'});
+            const match=await (deps.officialList??officialList).match(guest,{secret:phoneSecret});
+            if(match.status==='absent')result=ticketResult('absent',{guest_full_name:guest.first_name+' '+guest.last_name});
+            else if(match.status==='ambiguous')result=ticketResult(match.hybrid?'identity':'error',{reason:match.reason||'ambiguous_name',guest_full_name:guest.first_name+' '+guest.last_name});
             else if(match.status!=='recognized')throw new ApiError(503,'official_list_unavailable','Vérification impossible.');
             else{
-              const entry=await repo.enterTicket(entryToken,guest.updated_at,match.name);
+              const entry=match.guest_id?await repo.enterOfficial(entryToken,guest.updated_at,guest.identity_version,match.guest_id,requestId,match.expires_at):await repo.enterTicket(entryToken,guest.updated_at,match.name);
               const state=['valid','used','unknown'].includes(entry.status)?entry.status:'error';
               result=ticketResult(state,{...(entry.checked_in_at?{checked_in_at:entry.checked_in_at}:{}),
-                ...(state==='valid'?{guest_full_name:guest.first_name+' '+guest.last_name}:{})});
+                ...(entry.replayed?{replayed:true}:{}),...(state==='valid'?{guest_full_name:guest.first_name+' '+guest.last_name}:{})});
             }
           }
         }
       }else if(route==='/api/rsvp/ticket'){
-        requireMethod(req,['POST']);const body=await readJson(req);rejectUnknown(body,['client_ref','qr_token']);
+        requireMethod(req,['POST']);const body=await readJson(req);rejectUnknown(body,['client_ref','qr_token','telephone','phone_country','identity_version']);
         if((body.client_ref===undefined)===(body.qr_token===undefined))throw new ApiError(400,'invalid_reference','Indiquez un seul code personnel.');
         if(body.qr_token!==undefined&&!isTicketReference(body.qr_token))throw new ApiError(400,'invalid_reference','Vérifiez votre code personnel de récupération.');
         const ref=body.client_ref===undefined?null:clientRef(body.client_ref);await rate('ticket-restore',40);result=ref?await repo.restoreTicket(ref):await repo.restoreByToken(body.qr_token);
+        if(body.telephone!==undefined){if(!Number.isSafeInteger(body.identity_version)||body.identity_version<0||!body.telephone)throw new ApiError(400,'invalid_phone','Indiquez un téléphone valide et récupérez à nouveau le billet.');const update=await repo.setTicketPhone(result.ticket.qr_token,body.telephone,body.identity_version,phoneSecret,body.phone_country??'SN');result={...result,...update};}
+        else result=await repo.phoneMetadata(result);
       }else if(route==='/api/rsvp'){
-        requireMethod(req,['POST']);const input=rsvpInput(await readJson(req));await rate('rsvp',40);result=await repo.rsvp(input);
+        requireMethod(req,['POST']);const input=rsvpInput(await readJson(req));await rate('rsvp',40);result=await repo.rsvp(input,{phoneSecret});
       }else if(route==='/api/messages'){
         requireMethod(req,['GET','POST']);
         if(req.method==='POST'){const input=messageInput(await readJson(req));await rate('message',12);result=await repo.message(input);status=201;}

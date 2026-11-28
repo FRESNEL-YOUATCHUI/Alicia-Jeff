@@ -11,7 +11,7 @@ export function ticketQrValue(ticket:Ticket,origin=import.meta.env?.VITE_PUBLIC_
 }
 
 export async function ticketImage(ticket:Ticket):Promise<string> {
-  const image=new Image();image.src='/wedding/invitation.png';await image.decode();
+  const image=new Image();image.src='/wedding/invitation.png?v=gaspard-camara-20261128';await image.decode();
   const width=1800,cardHeight=Math.round(width*image.naturalHeight/image.naturalWidth),footerHeight=390;
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=cardHeight+footerHeight;
   const c=canvas.getContext('2d');if(!c)throw new Error('Le billet ne peut pas être généré sur cet appareil.');
@@ -30,8 +30,8 @@ export async function ticketImage(ticket:Ticket):Promise<string> {
   lines.slice(0,2).forEach((value,i)=>c.fillText(value,60,cardHeight+124+i*42,maxWidth));
   c.fillStyle='#393e34';c.font='26px Arial';c.fillText('Invitation individuelle · Vendredi 18 décembre 2026',60,cardHeight+215);
   c.fillStyle='#9e5e4e';c.font='24px Arial';c.fillText(`Invitation ${ticket.ticket_number}`,60,cardHeight+265);
-  c.fillStyle='#737868';c.font='21px Arial';c.fillText('15 h · Ambassade du Cameroun au Sénégal   |   19 h · Fun Time, Bourguiba',60,cardHeight+314);
-  c.font='20px Arial';c.fillText('Votre présence nous fera un immense plaisir.',60,cardHeight+351);
+  c.fillStyle='#737868';c.font='21px Arial';c.fillText('15 h · Salle de fête Gaspard Camara   |   19 h · Fun Time, Bourguiba',60,cardHeight+314);
+  c.font='20px Arial';c.fillText('Près de la mairie Gaspard Camara · Votre présence nous fera un immense plaisir.',60,cardHeight+351,maxWidth);
   const qr=new Image();qr.src=await QRCode.toDataURL(ticketQrValue(ticket),{width:260,margin:3,errorCorrectionLevel:'M'});await qr.decode();c.drawImage(qr,width-320,cardHeight+60,260,260);
   c.font='18px Arial';c.fillText('Scanner ou cliquer sur le QR',width-330,cardHeight+350);
   return canvas.toDataURL('image/png');

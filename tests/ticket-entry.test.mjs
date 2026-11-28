@@ -190,12 +190,12 @@ test('navigation proof expiry, cookie binding and ticket substitution fail close
 });
 test('pre-activation compatibility stores real RSVP through the original RPC; other database errors do not fall back',async()=>{
  let calls=[];const legacy={ticket:{id:'existing'},message_published:false};
- const client={from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null,error:null})})})}),rpc:async(name)=>{calls.push(name);return name==='wedding_api_confirm'?{data:null,error:{code:'PGRST202'}}:{data:legacy,error:null};}};
+ const client={from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null,error:null})})})}),rpc:async(name)=>{calls.push(name);return ['wedding_api_confirm_identity','wedding_api_confirm'].includes(name)?{data:null,error:{code:'PGRST202'}}:{data:legacy,error:null};}};
  const result=await new Repository(client).rsvp({client_ref:await createRsvpRef({first_name:'Test',last_name:'Legacy'}),first_name:'Test',last_name:'Legacy',participants:1});
- assert.deepEqual(result,{...legacy,entry_verification_ready:false});assert.deepEqual(calls,['wedding_api_confirm','wedding_api_rsvp']);
+ assert.deepEqual(result,{...legacy,entry_verification_ready:false});assert.deepEqual(calls,['wedding_api_confirm_identity','wedding_api_confirm','wedding_api_rsvp']);
  calls=[];client.rpc=async(name)=>{calls.push(name);return{data:null,error:{code:'42703'}};};
  await assert.rejects(new Repository(client).rsvp({client_ref:await createRsvpRef({first_name:'Test',last_name:'Legacy'}),first_name:'Test',last_name:'Legacy',participants:1}),e=>e.code==='schema_required');
- assert.deepEqual(calls,['wedding_api_confirm']);
+ assert.deepEqual(calls,['wedding_api_confirm_identity']);
 });
 
 test('mixed name order compares two exact forms and rejects reversed-name ambiguity',()=>{

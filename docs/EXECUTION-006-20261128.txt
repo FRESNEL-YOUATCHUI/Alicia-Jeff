@@ -1,0 +1,89 @@
+ALICIA & JEFF — EXÉCUTION DE LA MIGRATION 006 — 28 NOVEMBRE 2026
+Projet Supabase : mcnpagbcehupdbhshcea. Exécution par SQL Editor, branche main / Production.
+
+VERDICT
+Migration 006 APPLIQUÉE ET VÉRIFIÉE. Les quatre API attendues sont accessibles au serveur et aucune ne renvoie PGRST202. Les données existantes sont conservées.
+Le nettoyage explicitement autorisé des deux essais historiques a été exécuté par le propriétaire dans SQL Editor et vérifié par API le 28 novembre 2026 à 01:38 UTC. Le blocage legacy_unmapped est levé. Aucun rattachement arbitraire, commit, push ou déploiement effectué.
+
+1. COMPARAISON DES EXPORTS FOURNIS
+L’historique exporté contenait seulement 004, version 20261119203629. Les 26 fonctions exportées ne contenaient aucune des quatre nouvelles fonctions 006. Les deux fonctions de brouillon de 005 étaient présentes : son absence dans cet historique ne justifiait pas de la rejouer.
+Le précontrôle distant SQL a confirmé : table wedding_rsvp_identity absente, zéro nouvelle colonne d’admission, zéro nouvel index et zéro nouvelle fonction. La 006 était donc absente, sans état structurel partiel.
+La signature existante wedding_api_ticket_enter(text,timestamp with time zone,text) et les signatures confirm(jsonb,text)/ticket_restore(text,text) étaient compatibles. RLS actif, visiteurs sans CREATE ni EXECUTE d’admission, service_role avec BYPASSRLS, aucune référence de billet orpheline.
+Aucune migration 004 ou 005 rejouée. Aucun nouveau fichier de migration créé.
+
+2. SCRIPT EXACT APPLIQUÉ
+supabase/migrations/006_hybrid_identity.sql
+SHA-256 original : 7f6eb654b8f879422445adeb13bd66bd6baae2bf3824d3dab80608c1ec1ef313
+SHA-256 normalisé LF pour le collage dans l’éditeur : 5d1033f7b6d504053786bc32ccb283c8fe6f1cfe2a204b7397f977fa796bb67d
+BEGIN et COMMIT ont été conservés. Aucune instruction métier, signature, permission ou définition du fichier autorisé changée. Le texte de collage a été vérifié avant exécution ; les cinq corps de fonction ont ensuite été comparés intégralement au SQL local et correspondent.
+Le SQL Editor a retourné « Success. No rows returned ». Le premier contrôle après exécution a confirmé tous les objets et leurs droits.
+La migration ne crée pas elle-même d’entrée dans supabase_migrations.schema_migrations : une exécution SQL Editor ne doit pas être confondue avec l’enregistrement par le runner de migrations. Aucun historique n’a été inventé ou modifié ; les objets et définitions distantes constituent la preuve de l’application. NE PAS rejouer 006 sur la seule base de l’absence d’un numéro dans l’historique.
+
+3. SAUVEGARDE PRIVÉE ET PRÉSERVATION DES DONNÉES
+Dossier privé : .qa-artifacts/private/migration006-20261128/
+- before-006.csv et before-006.json : capture avant, cohérente au niveau d’un unique SELECT PostgreSQL, avec tables métier, billets, fonctions, droits, contraintes, politiques et nombre de comptes Auth.
+- after-006.csv et after-006.json : capture et contrôles après.
+- backup-summary.json et comparison-after.json : empreintes, lecture de retour et comparaison.
+- restore-original-entry.sql : définition originale sauvegardée, avec garde contre tout rollback après rattachement officiel, verrou et révocation de l’admission hybride. AUCUN rollback exécuté.
+Les captures ont été relues et vérifiées ; elles sont ignorées par Git. Elles contiennent des données privées et des références de billets : ne pas les coller dans le chat ni les publier. Les téléchargements CSV originaux sont également restés sur votre ordinateur.
+Résultat avant / après :
+  wedding_rsvps : 6 / 6
+  wedding_ticket_entries : 5 / 5
+  wedding_messages : 2 / 2
+  wedding_albums : 4 / 4
+  wedding_photos : 8 / 8
+  wedding_settings : 1 / 1
+  wedding_staff : 1 / 1
+  comptes Auth : 1 / 1
+  nouvelle table wedding_rsvp_identity : 0 ligne
+Chaque valeur des tables existantes a été comparée ; les seules colonnes ajoutées aux billets sont nulles, aucune admission n’a été réinitialisée. Les deux dates d’admission historiques et les QR existants sont identiques.
+Les 25 autres fonctions existantes et leurs ACL sont identiques à la sauvegarde. Seule la fonction d’admission historique a reçu le garde-fou expressément prévu dans 006.
+Aucun objet Auth, Storage, album/photo, message, compte, configuration Vercel ou partage Google modifié. La liste officielle de 136 invités et ses sept téléphones n’est pas ciblée par le SQL et n’a pas été modifiée. L’ouverture de galerie reste inchangée.
+
+4. CONTRÔLES SQL APRÈS MIGRATION
+Quatre fonctions nouvelles SECURITY INVOKER (definer=false), search_path=pg_catalog,pg_temp. EXECUTE accordé à service_role, refusé à anon et authenticated pour les quatre.
+RLS activé sur wedding_rsvp_identity, aucune politique publique, aucun accès visiteur. service_role ne possède pas DELETE sur cette table.
+Contraintes valides : clé primaire rsvp_id, clé étrangère vers wedding_rsvps ON DELETE RESTRICT, empreinte HMAC hexadécimale 64 caractères, révision strictement positive, format AJ-xxx des IDs d’admission.
+Deux index uniques présents et valides : wedding_ticket_official_guest_unique et wedding_ticket_request_unique. Verrous transactionnels et contrôles de version/expiration conservés ; aucune place historique arbitrairement rattachée.
+Les corps exacts de confirm_identity, ticket_lookup_identity, ticket_phone_set, ticket_enter_official et ticket_enter correspondent au fichier livré. L’admission atomique n’a pas été testée positivement sur une vraie place ; les courses PostgreSQL isolées déjà réussies n’ont pas été recommencées.
+
+5. TESTS API ET INTÉGRATION CONNECTÉS
+Les requêtes ont utilisé le seul projet autorisé ; aucune clé ni jeton affiché.
+- confirm_identity : entrée invalide -> HTTP 400 / AJ400, preuve de résolution de la fonction avant écriture.
+- ticket_lookup_identity : référence impossible -> HTTP 200 / null.
+- ticket_phone_set : entrée invalide -> HTTP 400 / AJ400, avant modification.
+- ticket_enter_official : entrée invalide -> HTTP 400 / AJ400, avant modification.
+Aucun PGRST202 pour le serveur. Le rôle visiteur reçoit HTTP 401 / 42501 : refus attendu.
+Le cache PostgREST s’est actualisé automatiquement ; aucun NOTIFY ou réglage manuel nécessaire.
+Une reprise idempotente positive d’un RSVP déjà enregistré, sans téléphone ajouté et sans nouvelle référence, a rendu le même billet et le même QR ; aucun message republié. La comparaison REST finale des huit tables prouve que TOUTES leurs données restent identiques à la capture après 006. Aucune confirmation créée, aucune admission consommée.
+Le garde-fou d’entrée a aussi été appelé avec une référence aléatoire préalablement confirmée absente et jamais insérée : HTTP 200 / legacy_unmapped, sans création de billet.
+Preuves : api-probes.json, connected-integration.json et legacy-guard-probe.json dans le dossier privé.
+Les créations de nouveaux RSVP avec téléphone, une nouvelle admission positive en Production et la caméra physique ne sont pas déclarées validées par ces contrôles sans écriture. Elles nécessitent une recette dédiée après levée du garde-fou, sans consommer un vrai billet.
+Aucun audit local déjà réussi ni suite générale de tests relancé.
+
+6. NETTOYAGE AUTORISÉ — EXÉCUTÉ ET VÉRIFIÉ
+Vous avez confirmé que les deux admissions non rattachées étaient des essais, puis autorisé explicitement le seul fichier .qa-artifacts/private/hybrid-maintenance-1795828607291/cleanup.sql.
+Script SHA-256 : 4df5e52f465987b650cfc3853d73aeb1c7c4c45ad47907ccc4a6a7dd519613d8
+Sauvegarde privée backup.json SHA-256 : 65fa2ab20b9ce2a5a7a12e14a2562f6943262237175bf61fd3179f9c2419c44d
+Les deux empreintes ont été revérifiées ; le script a été régénéré en mémoire depuis la capture et les deux UUID approuvés et correspond octet pour octet. Le précontrôle API a confirmé que les quatre ensembles de lignes ciblés n’avaient pas changé.
+Le contrôle natif de la fenêtre a échoué avec « coordinate input geometry is unavailable », y compris après remise au premier plan. Aucune suppression n’a été lancée automatiquement. Vous avez exécuté ce fichier dans SQL Editor et confirmé « Success. No rows returned ».
+Vérification connectée indépendante le 28 novembre 2026 à 01:38:06 UTC :
+- wedding_rsvps : 6 -> 4, les deux seuls UUID approuvés ont disparu.
+- wedding_ticket_entries : 5 -> 3, les deux seuls billets/admissions approuvés ont disparu.
+- wedding_messages : 2, inchangés ; wedding_rsvp_identity : 0, inchangé.
+- wedding_albums : 4 ; wedding_photos : 8 ; wedding_staff : 1 ; wedding_settings : 1, toutes les valeurs identiques.
+Toutes les lignes hors périmètre des huit tables ont été comparées intégralement à la capture après 006 et sont identiques. Aucun invité officiel, téléphone, partage Google, compte Auth, objet Storage ou paramètre de galerie n’était visé par le SQL.
+Les deux anciens QR d’essai retournent null via ticket_lookup_identity. Le nombre d’admissions historiques sans rattachement est maintenant zéro.
+La fonction ticket_enter_official, appelée avec une référence aléatoire confirmée absente et jamais créée, répond unknown sans erreur, au lieu de legacy_unmapped. Aucun billet existant consommé, aucune place officielle attribuée et aucune admission créée par le test.
+Preuve privée sans noms ni jetons : .qa-artifacts/private/migration006-20261128/cleanup-verification.json.
+Les sauvegardes sont conservées et le script de nettoyage ne doit PAS être rejoué. Aucun rollback effectué.
+
+7. SUITE DE LIVRAISON
+Le code local reste prêt avec le nouveau lieu Gaspard Camara et la version roster-rules-20261127 ; aucune nouvelle fonctionnalité ajoutée.
+Le blocage historique du contrôle d’entrée est levé. Les garde-fous de sécurité restent actifs. Une nouvelle admission positive et le parcours caméra ne sont pas déclarés validés en Production par les contrôles sans consommation.
+Après recette autorisée : poursuivre le lot Git/Vercel préparé dans docs/MISE-A-JOUR-LISTE-20261127.txt, en incluant aussi src/App.tsx, src/lib/tickets.ts et public/wedding/invitation.png pour le changement de lieu. Les sauvegardes privées et .env.local restent exclus.
+Ne pas rejouer 006, 004 ou 005. Ne pas changer les identités, numéros, rôles, secrets ou date de galerie pour faciliter la recette. Aucun déploiement lancé tant que le contrôle d’entrée est bloqué.
+
+INCIDENTS SANS ÉCRITURE MÉTIER
+Des essais de capture en lecture seule ont rencontré 25001 (enveloppe transactionnelle) puis 22P02 (encapsulation JSON de métadonnées). Ils ont été corrigés avant les captures validées ; aucune modification métier n’a eu lieu pendant ces erreurs. Aucun rollback destructif automatique.
+La saisie par valeur ajoutait du texte à l’éditeur : le collage final a remplacé intégralement la requête. Trois lignes blanches supplémentaires ont été détectées et retirées AVANT application ; le hash normalisé puis les cinq corps distants correspondent exactement au fichier original. Aucun autre SQL de migration exécuté.

@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {GOOGLE_IDENTITY} from '../serverless/google-oidc.mjs';
 import {DEFAULT_SHEET_ID} from '../serverless/official-list.mjs';
-const googleServerMarkers=[DEFAULT_SHEET_ID,...Object.values(GOOGLE_IDENTITY),'GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY','VERCEL_OIDC_TOKEN','https://iamcredentials.googleapis.com'];
+const googleServerMarkers=[DEFAULT_SHEET_ID,...Object.values(GOOGLE_IDENTITY),'GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY','VERCEL_OIDC_TOKEN','GUEST_PHONE_HMAC_KEY','alicia-jeff:guest-phone:v1:','https://iamcredentials.googleapis.com'];
 let files=0;
 async function scan(dir){
  for(const entry of await fs.readdir(dir,{withFileTypes:true})){

@@ -6,7 +6,7 @@ import {createRsvpRef} from '../shared/rsvp-reference.mjs';
 import {requireStaff} from '../serverless/supabase.mjs';
 import {GoogleSheetsOidcAuth,GOOGLE_IDENTITY,VERCEL_IDENTITY,SHEETS_READONLY_SCOPE,googleOidcConfiguration,googleOidcReadiness} from '../serverless/google-oidc.mjs';
 import {OfficialList} from '../serverless/official-list.mjs';
-import {createHandler} from '../serverless/handler.mjs';
+import {createHandler,ENTRY_OPENS_AT} from '../serverless/handler.mjs';
 import {Repository} from '../serverless/repository.mjs';
 import {database,clientFor} from './database.mjs';
 
@@ -208,7 +208,7 @@ test('HTTP scan never consumes a ticket on STS, IAM, Sheets or assertion failure
   f.auth.tokenProvider=async()=>{f.state.tokenCalls++;return jwt(expired?{exp:Math.floor(Date.now()/1000)-1}:{});};
   const list=new OfficialList({env:production,authFactory:()=>f.auth,
     fetchImpl:async()=>new Response(JSON.stringify({values:[['Élodie Ndiaye']]}),{status:sheetStatus})});
-  const server=createServer(createHandler({repo,storage:{},officialList:list,authenticate:req=>requireStaff(req,repo.client),rateSecret:'isolated-oidc-handler-test-only'}));
+  const server=createServer(createHandler({entryNow:()=>ENTRY_OPENS_AT,repo,storage:{},officialList:list,authenticate:req=>requireStaff(req,repo.client),rateSecret:'isolated-oidc-handler-test-only'}));
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const origin='http://127.0.0.1:'+server.address().port;
   try{

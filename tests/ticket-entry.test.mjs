@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {createServer,get} from 'node:http';
 import {randomBytes,randomUUID} from 'node:crypto';
-import {createHandler} from '../serverless/handler.mjs';
+import {createHandler,ENTRY_OPENS_AT} from '../serverless/handler.mjs';
 import {Repository,hashRef} from '../serverless/repository.mjs';
 import {OfficialList,matchOfficialRows,normalizeGuestName,officialNames,inspectOfficialRows} from '../serverless/official-list.mjs';
 import {requireStaff} from '../serverless/supabase.mjs';
@@ -13,6 +13,7 @@ import {scanChallenge,requireScanProof} from '../serverless/ticket-page.mjs';
 import {database,clientFor} from './database.mjs';
 test('admission HTTP + real isolated PostgreSQL, no hosted data',async t=>{
  const {pg}=await database(),client=clientFor(pg),repo=new Repository(client);
+ let entryTime=ENTRY_OPENS_AT;
  let rows=[['  ÉLODIE   NDIAYE  ']],down=false,reads=0,databaseDown=false;
  const lookup=repo.lookupTicket.bind(repo);repo.lookupTicket=token=>{if(databaseDown)throw new ApiError(503,'database_unavailable','Unavailable');return lookup(token);};
  const officialList={async match(guest){
@@ -20,7 +21,7 @@ test('admission HTTP + real isolated PostgreSQL, no hosted data',async t=>{
   const name=normalizeGuestName(guest.first_name+' '+guest.last_name);
   return {name,status:matchOfficialRows(rows,name)};
  }};
- const server=createServer(createHandler({repo,storage:{},officialList,authenticate:req=>requireStaff(req,client),rateSecret:'isolated-tests-only'}));
+ const server=createServer(createHandler({entryNow:()=>entryTime,repo,storage:{},officialList,authenticate:req=>requireStaff(req,client),rateSecret:'isolated-tests-only'}));
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const origin='http://127.0.0.1:'+server.address().port;
  const post=async(path,body,headers={})=>{
@@ -74,8 +75,27 @@ test('admission HTTP + real isolated PostgreSQL, no hosted data',async t=>{
   const nonUser=await open(known.qr_token,{'Sec-Fetch-User':'?0'});assert.equal(nonUser.input.automatic,false);
   assert.equal((await repo.lookupTicket(known.qr_token)).checked_in_at,null);
  });
- await t.test('recognized guest gets one valid entry; next scan is already used',async()=>{
+ await t.test('before 18 December 16h Dakar, even staff cannot read Sheets, restore legacy tickets or admit; RSVP remains open',async()=>{
+  assert.equal(new Date(ENTRY_OPENS_AT).toISOString(),'2026-12-18T16:00:00.000Z');
+  const beforeReads=reads,beforeTickets=(await pg.query('select count(*)::int n from wedding_ticket_entries')).rows[0].n;
+  const opened=await open(known.qr_token),body={token:known.qr_token,proof:opened.input.proof};
+  try{
+   for(const time of [ENTRY_OPENS_AT-1,Date.parse('2026-12-18T15:00:00Z'),NaN,Infinity]){
+    entryTime=time;
+    const denied=await post('/api/tickets/verify',body,{Cookie:opened.cookie,'X-Entry-Time':'2026-12-19T16:00:00Z'});
+    assert.equal(denied.status,403);assert.equal(denied.body.code,'ticket_entry_not_open');assert.equal(denied.body.admitted,false);assert.match(denied.body.error,/18 décembre 2026 à 16 h/);assert.equal(reads,beforeReads);
+   }
+   entryTime=ENTRY_OPENS_AT-1;
+   for(const [auth,status]of [['',401],['Bearer no-role',403]])assert.equal((await post('/api/tickets/verify',body,{Cookie:opened.cookie,Authorization:auth})).status,status);
+   assert.equal((await post('/api/tickets/verify',{token:randomUUID(),proof:'invalid'})).body.code,'ticket_entry_not_open');
+   assert.equal((await repo.lookupTicket(known.qr_token)).checked_in_at,null);
+   assert.equal((await pg.query('select count(*)::int n from wedding_ticket_entries')).rows[0].n,beforeTickets);
+   const input={first_name:'Avant',last_name:'Ouverture'},ref=await createRsvpRef(input);const confirmed=await confirm(input.first_name,input.last_name,ref);assert.ok(confirmed.ticket.qr_token);assert.equal(reads,beforeReads);assert.deepEqual((await post('/api/rsvp/ticket',{client_ref:ref})).body.ticket,confirmed.ticket);
+  }finally{entryTime=ENTRY_OPENS_AT;}
+ });
+ await t.test('at exactly 18 December 16h Dakar, a recognized guest gets one entry; after opening the next scan is used',async()=>{
   assert.equal((await scan(known)).body.status,'valid');
+  entryTime=ENTRY_OPENS_AT+1;
   assert.equal((await scan(known)).body.status,'used');
   assert.ok((await repo.lookupTicket(known.qr_token)).checked_in_at);
  });

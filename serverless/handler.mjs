@@ -11,6 +11,8 @@ import {checkOwnerProbeGrant} from './owner-probe-grant.mjs';
 import {googleSheetsReadiness,GOOGLE_SHEETS_READINESS_HEADERS} from './google-sheets-readiness.mjs';
 import {isLegacyTicket,isTicketReference,isPreview,scanChallenge,requireScanProof,sendTicketPage,ticketResult} from './ticket-page.mjs';
 import {hashRef} from './repository.mjs';
+// Dakar is UTC+00:00. This server clock never comes from the request or browser.
+export const ENTRY_OPENS_AT=Date.parse('2026-12-18T16:00:00Z');
 const officialList=new OfficialList();
 const ok={ok:true};
 export function createHandler(dependencies){
@@ -58,6 +60,8 @@ export function createHandler(dependencies){
         sendTicketPage(req,res,{token,secret:deps.rateSecret});return;
       }else if(route==='/api/tickets/verify'){
         requireMethod(req,['POST']);
+        const entryTime=(deps.entryNow??Date.now)();
+        if(!Number.isFinite(entryTime)||entryTime<ENTRY_OPENS_AT)throw new ApiError(403,'ticket_entry_not_open','Le contrôle des billets ouvre le 18 décembre 2026 à 16 h, heure de Dakar. Aucune entrée enregistrée.');
         const body=await readJson(req);rejectUnknown(body,['token','proof','request_id']);const requestId=body.request_id===undefined?randomUUID():uuid(body.request_id,'requête de contrôle');
         if(!isTicketReference(body.token)){result=ticketResult('unknown');}
         else{
@@ -170,7 +174,7 @@ export function createHandler(dependencies){
       if(requestRoute==='/api/tickets/verify'){
         const known=error instanceof ApiError;
         sendJson(res,known?error.status:500,{...ticketResult('error'),code:known?error.code:'verification_unavailable',
-          error:'Vérification impossible. Aucune entrée autorisée.'},known?error.headers:{});return;
+          error:known&&error.code==='ticket_entry_not_open'?error.message:'Vérification impossible. Aucune entrée autorisée.'},known?error.headers:{});return;
       }
       sendError(res,error);
     }

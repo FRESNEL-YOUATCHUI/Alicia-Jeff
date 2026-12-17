@@ -1,0 +1,351 @@
+.guestbook {
+  --guestbook-page-height: clamp(440px, 66svh, 550px);
+  --guestbook-gap: 24px;
+  position: relative;
+  width: min(100%, 980px);
+  margin-inline: auto;
+}
+
+.guestbook-cover {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, 504px);
+  min-height: 414px;
+  margin-inline: auto;
+  padding: 45px 24px;
+  border: 1px solid var(--green);
+  border-radius: 4px 10px 10px 4px;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--ink) 38%, transparent), transparent 6%, color-mix(in srgb, var(--paper) 9%, transparent) 7%, transparent 8%),
+    repeating-linear-gradient(0deg, transparent 0 3px, color-mix(in srgb, var(--paper) 3%, transparent) 3px 4px),
+    var(--green);
+  color: var(--paper);
+  box-shadow: 3px 4px 0 var(--line), 5px 6px 0 var(--green), 0 18px 32px color-mix(in srgb, var(--ink) 16%, transparent);
+  text-align: center;
+}
+
+.guestbook-cover::before,
+.guestbook-cover::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 14px 13px 14px 20px;
+  border: 1px solid color-mix(in srgb, var(--blush) 58%, transparent);
+  border-radius: 2px 6px 6px 2px;
+  pointer-events: none;
+}
+
+.guestbook-cover::after {
+  inset: 19px 18px 19px 25px;
+  border-color: color-mix(in srgb, var(--blush) 27%, transparent);
+}
+
+.guestbook-cover-leaf {
+  position: absolute;
+  z-index: -1;
+  bottom: 24px;
+  color: var(--blush);
+  opacity: .25;
+}
+
+.guestbook-cover-leaf-left { left: 24px; transform: rotate(-82deg); }
+.guestbook-cover-leaf-right { right: 19px; transform: scaleX(-1) rotate(-82deg); }
+
+.guestbook-cover-ornament {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--blush);
+}
+
+.guestbook-cover-ornament::before,
+.guestbook-cover-ornament::after {
+  content: '';
+  width: 27px;
+  height: 1px;
+  background: currentColor;
+  opacity: .62;
+}
+
+.guestbook .guestbook-names {
+  margin: 12px 0 2px;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(43px, 8vw, 76px);
+  color: var(--paper);
+  line-height: 1;
+  letter-spacing: -.045em;
+}
+
+.guestbook-names em { color: var(--blush); font-weight: 400; }
+.guestbook .guestbook-cover-date { color: var(--blush); text-transform: uppercase; margin-top: 9px; }
+.guestbook-cover h3 { font-size: clamp(28px, 5vw, 39px); margin-top: 23px; }
+.guestbook .guestbook-dedication {
+  color: var(--paper);
+  font: italic 20px/1.25 'Cormorant Garamond', Georgia, serif;
+  margin-top: 5px;
+  max-width: 270px;
+}
+
+.guestbook-open-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 25px;
+  padding: 8px 15px;
+  border: 1px solid var(--blush);
+  background: transparent;
+  color: var(--paper);
+  font-size: 12px;
+}
+.guestbook-open-button:hover { background: color-mix(in srgb, var(--paper) 12%, transparent); }
+.guestbook-open-button:focus-visible { outline-color: var(--paper); }
+
+.guestbook-reader {
+  position: relative;
+  isolation: isolate;
+  perspective: 1800px;
+  touch-action: pan-y;
+  border-radius: 4px;
+}
+.guestbook-reader:focus-visible { outline: 2px solid var(--green); outline-offset: 6px; }
+
+.guestbook-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border-radius: 4px;
+  box-shadow: 3px 4px 0 var(--line), 5px 7px 0 var(--green), -3px 4px 0 var(--green), 0 20px 35px color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
+.guestbook[data-spread="2"] .guestbook-spread { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.guestbook-leaf {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: var(--guestbook-page-height);
+  padding: 23px clamp(19px, 3.6vw, 46px) 17px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 4px, color-mix(in srgb, var(--line) 11%, transparent) 4px 5px),
+    linear-gradient(110deg, color-mix(in srgb, var(--blush) 20%, var(--paper)), var(--paper) 58%);
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.guestbook[data-spread="2"] .guestbook-spread > .guestbook-leaf:first-child,
+.guestbook-turn[data-direction="previous"] .guestbook-turn-front > .guestbook-leaf,
+.guestbook-turn[data-direction="next"] .guestbook-turn-back > .guestbook-leaf {
+  box-shadow: inset -16px 0 24px -25px var(--ink), inset 0 0 0 1px var(--line);
+}
+.guestbook[data-spread="2"] .guestbook-spread > .guestbook-leaf:last-child,
+.guestbook-turn[data-direction="next"] .guestbook-turn-front > .guestbook-leaf,
+.guestbook-turn[data-direction="previous"] .guestbook-turn-back > .guestbook-leaf {
+  box-shadow: inset 16px 0 25px -25px var(--ink), inset 0 0 0 1px var(--line);
+}
+
+.guestbook-running-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding-bottom: 13px;
+  margin-bottom: 17px;
+  border-bottom: 1px solid var(--line);
+  color: var(--green);
+  font-size: 10px;
+  line-height: 16px;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+}
+
+.guestbook-running-head svg { color: var(--salmon); }
+.guestbook-page-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--guestbook-gap);
+  min-height: 0;
+  min-width: 0;
+}
+
+.guestbook-entry { position: relative; flex: none; min-width: 0; }
+.guestbook-entry + .guestbook-entry::before {
+  position: absolute;
+  content: '';
+  top: calc(var(--guestbook-gap) / -2);
+  left: 0;
+  width: 30px;
+  height: 1px;
+  background: var(--line);
+}
+
+.guestbook-entry > p {
+  margin: 0;
+  font: 500 clamp(18px, 2.2vw, 22px)/1.34 'Cormorant Garamond', Georgia, serif;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.guestbook-byline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin-top: 6px;
+  color: var(--green);
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.guestbook-byline > span { font-style: italic; min-width: 0; }
+.guestbook-byline time { font-size: 10px; align-self: center; white-space: nowrap; }
+
+.guestbook-folio {
+  flex: none;
+  margin-top: 11px;
+  min-height: 14px;
+  text-align: center;
+  color: var(--green);
+  font-size: 10px;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.guestbook-empty,
+.guestbook-blank {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  color: var(--salmon);
+  text-align: center;
+}
+
+.guestbook-empty h3 { color: var(--ink); font-size: clamp(26px, 4.5vw, 35px); }
+.guestbook-blank p { color: var(--green); }
+.guestbook-blank span { font: italic 29px 'Cormorant Garamond', Georgia, serif; }
+.guestbook-measure {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: 0;
+  visibility: hidden;
+  overflow: hidden;
+  pointer-events: none;
+}
+.guestbook[data-spread="2"] .guestbook-measure { width: 50%; }
+
+.guestbook-turn {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  transform-style: preserve-3d;
+  pointer-events: none;
+  transform-origin: left center;
+  animation: guestbook-turn-single .55s ease-in-out both;
+}
+.guestbook-turn[data-direction="previous"] {
+  transform-origin: right center;
+  animation-name: guestbook-turn-single-back;
+}
+.guestbook[data-spread="2"] .guestbook-turn[data-direction="next"] {
+  left: 50%;
+  animation-name: guestbook-turn-next;
+}
+.guestbook[data-spread="2"] .guestbook-turn[data-direction="previous"] {
+  right: 50%;
+  animation-name: guestbook-turn-previous;
+}
+
+.guestbook-turn-front,
+.guestbook-turn-back { position: absolute; inset: 0; backface-visibility: hidden; }
+.guestbook-turn-back { transform: rotateY(180deg); }
+
+.guestbook-opening-cover {
+  z-index: 3;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  transform-origin: left center;
+  backface-visibility: hidden;
+  pointer-events: none;
+  animation: guestbook-open .72s cubic-bezier(.24,.62,.38,1) both;
+}
+.guestbook[data-spread="2"] .guestbook-opening-cover { left: 50%; width: 50%; }
+
+@keyframes guestbook-open { from { transform: rotateY(0); } to { transform: rotateY(-162deg); } }
+@keyframes guestbook-turn-next { from { transform: rotateY(0); } to { transform: rotateY(-180deg); } }
+@keyframes guestbook-turn-previous { from { transform: rotateY(0); } to { transform: rotateY(180deg); } }
+@keyframes guestbook-turn-single { from { transform: rotateY(0); opacity: 1; } to { transform: rotateY(-105deg); opacity: 0; } }
+@keyframes guestbook-turn-single-back { from { transform: rotateY(0); opacity: 1; } to { transform: rotateY(105deg); opacity: 0; } }
+
+.guestbook-navigation,
+.guestbook-actions,
+.guestbook-secondary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 20px;
+}
+.guestbook-navigation { margin-top: 22px; }
+.guestbook-actions { flex-direction: column; margin-top: 20px; }
+.guestbook-secondary .text-link { min-height: 44px; gap: 7px; }
+.guestbook-actions .guestbook-write { gap: 10px; min-height: 44px; }
+.guestbook-page-count { color: var(--green); font-size: 12px; font-variant-numeric: tabular-nums; }
+.guestbook-icon-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--green);
+}
+.guestbook-icon-button:disabled { cursor: default; opacity: .42; }
+.guestbook-icon-button:hover:not(:disabled) { border-color: var(--green); }
+.guestbook-dialog {
+  width: min(calc(100% - 28px), 560px);
+  max-height: calc(100dvh - 28px);
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 20px 70px color-mix(in srgb, var(--ink) 25%, transparent);
+  overscroll-behavior: contain;
+}
+.guestbook-dialog::backdrop { background: color-mix(in srgb, var(--ink) 58%, transparent); }
+.guestbook-dialog .message-form { position: static; padding: clamp(24px,5vw,36px); border: 0; }
+.guestbook-dialog .guestbook-close {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--green);
+}
+
+@media (max-width: 650px) {
+  .guestbook { --guestbook-page-height: clamp(365px, 61svh, 465px); --guestbook-gap: 20px; }
+  .guestbook-cover { min-height: 352px; padding: 36px 22px; }
+  .guestbook-cover-leaf { width: 59px; height: 59px; }
+  .guestbook-leaf { padding-top: 17px; padding-bottom: 13px; }
+  .guestbook-running-head { margin-bottom: 13px; padding-bottom: 9px; }
+}
